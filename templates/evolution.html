@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block titre %}Évolution des cas{% endblock %}
+{% block contenu %}
+<h1>Évolution d'un cas</h1>
+
+{% if ok %}
+<p class="message succes">L'évolution a bien été enregistrée. Les statistiques sont mises à jour.</p>
+{% endif %}
+{% if erreur %}
+<p class="message erreur">{{ erreur }}</p>
+{% endif %}
+
+<div class="carte-formulaire">
+  <form method="post" action="/evolution">
+    <label>Cas concerné *
+      <select name="id_cas" required>
+        <option value="">-- Choisir un cas --</option>
+        {% for c in cas %}
+        <option value="{{ c.id_cas }}">Cas {{ c.id_cas }} - {{ c.code_patient }} - {{ c.nom_maladie }} ({{ c.date_debut_symptomes }})</option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <label>Nouvel état *
+      <select name="etat" required>
+        <option value="">-- Choisir --</option>
+        <option value="EN_SOINS">En soins</option>
+        <option value="HOSPITALISE">Hospitalisé</option>
+        <option value="GUERI">Guéri</option>
+        <option value="DECEDE">Décédé</option>
+        <option value="PERDU_DE_VUE">Perdu de vue</option>
+      </select>
+    </label>
+
+    <label>Date de l'évolution *
+      <input type="date" name="date_evolution" required>
+    </label>
+
+    <button type="submit" class="bouton">Enregistrer l'évolution</button>
+  </form>
+</div>
+
+<h2>Dernières évolutions enregistrées</h2>
+<table>
+  <tr>
+    <th>N°</th>
+    <th>Cas</th>
+    <th>Patient</th>
+    <th>Date</th>
+    <th>État</th>
+  </tr>
+  {% for e in derniers %}
+  <tr>
+    <td>{{ e.id_evolution }}</td>
+    <td>{{ e.id_cas }}</td>
+    <td>{{ e.code_patient }}</td>
+    <td>{{ e.date_evolution }}</td>
+    <td>{{ e.etat }}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% endblock %}

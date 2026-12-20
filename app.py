@@ -228,6 +228,55 @@ def tests():
         erreur=erreur,
         ok=request.args.get("ok"),
     )
+@app.route("/evolution", methods=["GET", "POST"])
+def evolution():
+    erreur = None
+
+    if request.method == "POST":
+        id_cas = request.form.get("id_cas")
+        etat = request.form.get("etat")
+        date_evolution = request.form.get("date_evolution")
+
+        if not all([id_cas, etat, date_evolution]):
+            erreur = "Tous les champs sont obligatoires."
+        else:
+            # Règle de gestion : une évolution ne peut pas précéder le début des symptômes
+            debut = query(
+                "SELECT date_debut_symptomes FROM cas WHERE id_cas = %s", (id_cas,)
+            )[0]["date_debut_symptomes"]
+
+            if date_evolution < str(debut):
+                erreur = f"La date d'évolution ne peut pas être antérieure au début des symptômes ({debut})."
+            else:
+                execute(
+                    "INSERT INTO evolution_cas (date_evolution, etat, id_cas) VALUES (%s, %s, %s)",
+                    (date_evolution, etat, id_cas),
+                )
+                return redirect("/evolution?ok=1")
+
+    cas = query("""
+        SELECT c.id_cas, p.code_patient, m.nom_maladie, c.date_debut_symptomes
+        FROM cas c
+        JOIN patient p ON p.id_patient = c.id_patient
+        JOIN maladie m ON m.id_maladie = c.id_maladie
+        ORDER BY c.id_cas DESC
+        LIMIT 200
+    """)
+    derniers = query("""
+        SELECT e.id_evolution, e.date_evolution, e.etat, c.id_cas, p.code_patient
+        FROM evolution_cas e
+        JOIN cas c ON c.id_cas = e.id_cas
+        JOIN patient p ON p.id_patient = c.id_patient
+        ORDER BY e.id_evolution DESC
+        LIMIT 50
+    """)
+    return render_template(
+        "evolution.html",
+        cas=cas,
+        derniers=derniers,
+        erreur=erreur,
+        ok=request.args.get("ok"),
+    )
 
 if __name__ == "__main__":
     app.run(debug=True)
