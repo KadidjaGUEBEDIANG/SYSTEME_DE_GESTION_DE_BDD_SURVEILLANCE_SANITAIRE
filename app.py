@@ -44,5 +44,21 @@ def courbe():
         ORDER BY semaine_iso
     """)
     return render_template("courbe.html", semaines=semaines)    
+@app.route("/letalite")
+def letalite():
+    lignes = query("""
+        SELECT m.nom_maladie,
+               COUNT(*) AS cas_confirmes,
+               SUM(EXISTS (SELECT 1 FROM evolution_cas e
+                           WHERE e.id_cas = c.id_cas AND e.etat = 'DECEDE')) AS deces,
+               ROUND(100 * SUM(EXISTS (SELECT 1 FROM evolution_cas e
+                                       WHERE e.id_cas = c.id_cas AND e.etat = 'DECEDE'))
+                     / COUNT(*), 1) AS letalite_pct
+        FROM cas c
+        JOIN maladie m ON m.id_maladie = c.id_maladie
+        WHERE c.classification = 'CONFIRME'
+        GROUP BY m.id_maladie, m.nom_maladie
+    """)
+    return render_template("letalite.html", lignes=lignes)
 if __name__ == "__main__":
     app.run(debug=True)

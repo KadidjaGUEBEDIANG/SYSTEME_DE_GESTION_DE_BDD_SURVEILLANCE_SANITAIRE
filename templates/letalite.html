@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Taux de létalité</title>
+</head>
+<body>
+  <h1>Taux de létalité par maladie (cas confirmés)</h1>
+  <table border="1">
+    <tr>
+      <th>Maladie</th>
+      <th>Cas confirmés</th>
+      <th>Décès</th>
+      <th>Létalité (%)</th>
+    </tr>
+    {% for l in lignes %}
+    <tr>
+      <td>{{ l.nom_maladie }}</td>
+      <td>{{ l.cas_confirmes }}</td>
+      <td>{{ l.deces }}</td>
+      <td>{{ l.letalite_pct }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  <p><a href="/">Retour à l'accueil</a></p>
+</body>
+</html>
