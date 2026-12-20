@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Cas notifiés</title>
+</head>
+<body>
+  <h1>Cas notifiés</h1>
+  <table border="1">
+    <tr>
+      <th>Patient</th>
+      <th>Maladie</th>
+      <th>Classification</th>
+      <th>Début des symptômes</th>
+      <th>Zone</th>
+    </tr>
+    {% for c in cas %}
+    <tr>
+      <td>{{ c.code_patient }}</td>
+      <td>{{ c.nom_maladie }}</td>
+      <td>{{ c.classification }}</td>
+      <td>{{ c.date_debut_symptomes }}</td>
+      <td>{{ c.nom_zone }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+</body>
+</html>
