@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block titre %}Surveillance sanitaire{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="entete">
+    <div class="logo">Surveillance sanitaire</div>
+    <nav>
+      <a href="/">Accueil</a>
+      <a href="/cas">Cas notifiés</a>
+      <a href="/stats">Effectifs</a>
+      <a href="/courbe">Courbe dengue</a>
+      <a href="/letalite">Létalité</a>
+      <a href="/maladies">Maladies</a>
+      <a href="/nouveau-cas">Nouveau cas</a>
+    </nav>
+  </header>
+
+  <main class="contenu">
+    {% block contenu %}{% endblock %}
+  </main>
+
+  <footer class="pied">Projet de base de données : données fictives</footer>
+</body>
+</html>

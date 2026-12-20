@@ -1,23 +1,17 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-  <meta charset="UTF-8">
-  <title>Courbe épidémique - Dengue</title>
-</head>
-<body>
-  <h1>Dengue : cas par semaine ISO</h1>
-  <table border="1">
-    <tr>
-      <th>Semaine (année + numéro)</th>
-      <th>Nombre de cas</th>
-    </tr>
-    {% for s in semaines %}
-    <tr>
-      <td>{{ s.semaine_iso }}</td>
-      <td>{{ s.nb_cas }}</td>
-    </tr>
-    {% endfor %}
-  </table>
-  <p><a href="/">Retour à l'accueil</a></p>
-</body>
-</html>
+{% extends "base.html" %}
+{% block titre %}Courbe épidémique - Dengue{% endblock %}
+{% block contenu %}
+<h1>Dengue : cas par semaine ISO</h1>
+<table>
+  <tr>
+    <th>Semaine (année + numéro)</th>
+    <th>Nombre de cas</th>
+  </tr>
+  {% for s in semaines %}
+  <tr>
+    <td>{{ s.semaine_iso }}</td>
+    <td>{{ s.nb_cas }}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% endblock %}

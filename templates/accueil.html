@@ -1,11 +1,25 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-  <meta charset="UTF-8">
-  <title>Surveillance épidémiologique</title>
-</head>
-<body>
-  <h1>Surveillance épidémiologique</h1>
-  <p><a href="/cas">Voir la liste des cas</a></p>
-</body>
-</html>
+{% extends "base.html" %}
+{% block titre %}Accueil - Surveillance sanitaire{% endblock %}
+{% block contenu %}
+<h1>Bienvenue sur la plateforme de surveillance</h1>
+<p>Cette application permet d'enregistrer les cas de maladies à déclaration obligatoire et d'en suivre l'évolution.</p>
+
+<div class="cartes">
+  <a class="carte" href="/cas">
+    <h3>Cas notifiés</h3>
+    <p>Consulter la liste des cas enregistrés.</p>
+  </a>
+  <a class="carte" href="/stats">
+    <h3>Effectifs</h3>
+    <p>Nombre de cas par maladie et par classification.</p>
+  </a>
+  <a class="carte" href="/courbe">
+    <h3>Courbe épidémique</h3>
+    <p>Cas de dengue par semaine.</p>
+  </a>
+  <a class="carte" href="/letalite">
+    <h3>Létalité</h3>
+    <p>Taux de décès par maladie.</p>
+  </a>
+</div>
+{% endblock %}

@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block titre %}Patients{% endblock %}
+{% block contenu %}
+<h1>Gestion des patients</h1>
+
+{% if ok %}
+<p class="message succes">Le patient a bien été enregistré.</p>
+{% endif %}
+{% if erreur %}
+<p class="message erreur">{{ erreur }}</p>
+{% endif %}
+
+<div class="carte-formulaire">
+  <h3>Ajouter un patient</h3>
+  <form method="post" action="/patients">
+    <label>Nom *
+      <input type="text" name="nom" required>
+    </label>
+    <label>Prénom *
+      <input type="text" name="prenom" required>
+    </label>
+    <label>Date de naissance *
+      <input type="date" name="date_naissance" required>
+    </label>
+    <label>Sexe *
+      <select name="sexe" required>
+        <option value="">-- Choisir --</option>
+        <option value="M">Masculin</option>
+        <option value="F">Féminin</option>
+      </select>
+    </label>
+    <label>Téléphone
+      <input type="text" name="telephone" maxlength="20">
+    </label>
+    <button type="submit" class="bouton">Enregistrer</button>
+  </form>
+</div>
+
+<h2>Derniers patients enregistrés</h2>
+<table>
+  <tr>
+    <th>Code anonymisé</th>
+    <th>Nom</th>
+    <th>Prénom</th>
+    <th>Date de naissance</th>
+    <th>Sexe</th>
+  </tr>
+  {% for p in patients %}
+  <tr>
+    <td>{{ p.code_patient }}</td>
+    <td>{{ p.nom }}</td>
+    <td>{{ p.prenom }}</td>
+    <td>{{ p.date_naissance }}</td>
+    <td>{{ p.sexe }}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% endblock %}

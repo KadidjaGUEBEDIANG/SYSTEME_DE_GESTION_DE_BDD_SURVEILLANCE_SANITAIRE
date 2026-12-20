@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block titre %}Nouveau cas{% endblock %}
+{% block contenu %}
+<h1>Notifier un nouveau cas</h1>
+
+{% if ok %}
+<p class="message succes">Le cas a bien été enregistré. Les statistiques sont mises à jour.</p>
+{% endif %}
+{% if erreur %}
+<p class="message erreur">{{ erreur }}</p>
+{% endif %}
+
+<div class="carte-formulaire">
+  <form method="post" action="/nouveau-cas">
+    <label>Patient *
+      <select name="id_patient" required>
+        <option value="">-- Choisir un patient --</option>
+        {% for p in patients %}
+        <option value="{{ p.id_patient }}">{{ p.code_patient }} - {{ p.nom }} {{ p.prenom }}</option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <label>Maladie *
+      <select name="id_maladie" required>
+        <option value="">-- Choisir une maladie --</option>
+        {% for m in maladies %}
+        <option value="{{ m.id_maladie }}">{{ m.nom_maladie }}</option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <label>Commune de résidence *
+      <select name="id_zone" required>
+        <option value="">-- Choisir une commune --</option>
+        {% for z in communes %}
+        <option value="{{ z.id_zone }}">{{ z.nom_zone }}</option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <label>Structure qui notifie *
+      <select name="id_structure" required>
+        <option value="">-- Choisir une structure --</option>
+        {% for s in structures %}
+        <option value="{{ s.id_structure }}">{{ s.nom_structure }}</option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <label>Date de début des symptômes *
+      <input type="date" name="date_debut_symptomes" required>
+    </label>
+
+    <label>Date de notification *
+      <input type="date" name="date_notification" required>
+    </label>
+
+    <label>Classification *
+      <select name="classification" required>
+        <option value="">-- Choisir --</option>
+        <option value="SUSPECT">Suspect</option>
+        <option value="PROBABLE">Probable</option>
+        <option value="CONFIRME">Confirmé</option>
+      </select>
+    </label>
+
+    <button type="submit" class="bouton">Enregistrer le cas</button>
+  </form>
+</div>
+{% endblock %}

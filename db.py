@@ -16,10 +16,21 @@ def get_connection():
     )
 
 def query(sql, params=None):
+    """Lit des données (SELECT)."""
     conn = get_connection()
     try:
         with conn.cursor() as cur:
             cur.execute(sql, params or ())
             return cur.fetchall()
+    finally:
+        conn.close()
+
+def execute(sql, params=None):
+    """Écrit des données (INSERT, UPDATE, DELETE)."""
+    conn = get_connection()
+    try:
+        with conn.cursor() as cur:
+            cur.execute(sql, params or ())
+        conn.commit()
     finally:
         conn.close()

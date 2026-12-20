@@ -1,25 +1,19 @@
-<!DOCTYPE html>
-<html lang="fr">
-<head>
-  <meta charset="UTF-8">
-  <title>Effectifs des cas</title>
-</head>
-<body>
-  <h1>Effectifs des cas par maladie et classification</h1>
-  <table border="1">
-    <tr>
-      <th>Maladie</th>
-      <th>Classification</th>
-      <th>Nombre de cas</th>
-    </tr>
-    {% for e in effectifs %}
-    <tr>
-      <td>{{ e.nom_maladie }}</td>
-      <td>{{ e.classification }}</td>
-      <td>{{ e.nb_cas }}</td>
-    </tr>
-    {% endfor %}
-  </table>
-  <p><a href="/">Retour à l'accueil</a></p>
-</body>
-</html>
+{% extends "base.html" %}
+{% block titre %}Effectifs des cas{% endblock %}
+{% block contenu %}
+<h1>Effectifs des cas par maladie et classification</h1>
+<table>
+  <tr>
+    <th>Maladie</th>
+    <th>Classification</th>
+    <th>Nombre de cas</th>
+  </tr>
+  {% for e in effectifs %}
+  <tr>
+    <td>{{ e.nom_maladie }}</td>
+    <td>{{ e.classification }}</td>
+    <td>{{ e.nb_cas }}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% endblock %}

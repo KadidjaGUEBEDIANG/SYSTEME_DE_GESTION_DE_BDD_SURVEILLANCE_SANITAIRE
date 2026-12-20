@@ -1,0 +1,150 @@
+body {
+  font-family: Arial, sans-serif;
+  background: #eef7f6;
+  margin: 0;
+  color: #1f2d2d;
+}
+
+.entete {
+  background: #1a8f86;
+  color: white;
+  padding: 15px 30px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.logo {
+  font-size: 20px;
+  font-weight: bold;
+}
+
+.entete nav a {
+  color: white;
+  text-decoration: none;
+  margin-left: 18px;
+  padding: 8px 14px;
+  border-radius: 20px;
+}
+
+.entete nav a:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.contenu {
+  max-width: 1100px;
+  margin: 30px auto;
+  padding: 0 20px;
+}
+
+h1 {
+  color: #1a8f86;
+}
+
+.cartes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 20px;
+  margin-top: 25px;
+}
+
+.carte {
+  background: white;
+  border-radius: 14px;
+  padding: 22px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  text-decoration: none;
+  color: inherit;
+  border-top: 5px solid #1a8f86;
+}
+
+.carte:hover {
+  transform: translateY(-3px);
+  transition: 0.2s;
+}
+
+.carte h3 {
+  margin-top: 0;
+  color: #1a8f86;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: white;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+th {
+  background: #1a8f86;
+  color: white;
+  padding: 10px;
+  text-align: left;
+}
+
+td {
+  padding: 9px 10px;
+  border-bottom: 1px solid #e3efee;
+}
+
+.bouton {
+  display: inline-block;
+  background: #f28c28;
+  color: white;
+  padding: 10px 20px;
+  border-radius: 25px;
+  text-decoration: none;
+  border: none;
+  cursor: pointer;
+  font-size: 15px;
+}
+
+.pied {
+  text-align: center;
+  color: #6b7f7d;
+  font-size: 13px;
+  padding: 20px;
+}
+
+.carte-formulaire {
+  background: white;
+  border-radius: 14px;
+  padding: 22px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  max-width: 500px;
+  margin-bottom: 30px;
+}
+
+.carte-formulaire label {
+  display: block;
+  margin-bottom: 14px;
+  font-weight: bold;
+}
+
+.carte-formulaire input {
+  width: 100%;
+  padding: 9px;
+  margin-top: 5px;
+  border: 1px solid #b8d4d1;
+  border-radius: 8px;
+  box-sizing: border-box;
+  font-size: 15px;
+}
+
+.message {
+  padding: 12px 16px;
+  border-radius: 10px;
+}
+
+.succes {
+  background: #d9f2ee;
+  color: #0f5f58;
+}
+
+.erreur {
+  background: #fde2e2;
+  color: #9b1c1c;
+}

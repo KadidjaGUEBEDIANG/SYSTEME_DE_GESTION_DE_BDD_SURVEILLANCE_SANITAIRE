@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block titre %}Maladies{% endblock %}
+{% block contenu %}
+<h1>Gestion des maladies</h1>
+
+{% if ok %}
+<p class="message succes">La maladie a bien été enregistrée.</p>
+{% endif %}
+{% if erreur %}
+<p class="message erreur">{{ erreur }}</p>
+{% endif %}
+
+<div class="carte-formulaire">
+  <h3>Ajouter une maladie</h3>
+  <form method="post" action="/maladies">
+    <label>Nom de la maladie *
+      <input type="text" name="nom_maladie" required>
+    </label>
+    <label>Code CIM-10
+      <input type="text" name="code_cim10" maxlength="10">
+    </label>
+    <label>Durée d'incubation (jours)
+      <input type="number" name="duree_incubation_jours" min="1">
+    </label>
+    <button type="submit" class="bouton">Enregistrer</button>
+  </form>
+</div>
+
+<h2>Maladies enregistrées</h2>
+<table>
+  <tr>
+    <th>Nom</th>
+    <th>Code CIM-10</th>
+    <th>Incubation (jours)</th>
+    <th>Déclaration obligatoire</th>
+  </tr>
+  {% for m in maladies %}
+  <tr>
+    <td>{{ m.nom_maladie }}</td>
+    <td>{{ m.code_cim10 or '' }}</td>
+    <td>{{ m.duree_incubation_jours or '' }}</td>
+    <td>{{ 'Oui' if m.declaration_obligatoire else 'Non' }}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% endblock %}

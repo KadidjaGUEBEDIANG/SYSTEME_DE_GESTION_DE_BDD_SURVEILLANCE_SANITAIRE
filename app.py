@@ -1,5 +1,6 @@
-from flask import Flask, render_template
-from db import query
+from flask import Flask, render_template, request, redirect
+import pymysql
+from db import query, execute
 
 app = Flask(__name__)
 
@@ -31,6 +32,7 @@ def stats():
         ORDER BY m.nom_maladie, FIELD(c.classification, 'CONFIRME', 'PROBABLE', 'SUSPECT')
     """)
     return render_template("stats.html", effectifs=effectifs)
+
 @app.route("/courbe")
 def courbe():
     semaines = query("""
@@ -43,7 +45,8 @@ def courbe():
         GROUP BY YEARWEEK(c.date_debut_symptomes, 3)
         ORDER BY semaine_iso
     """)
-    return render_template("courbe.html", semaines=semaines)    
+    return render_template("courbe.html", semaines=semaines)
+
 @app.route("/letalite")
 def letalite():
     lignes = query("""
@@ -60,5 +63,116 @@ def letalite():
         GROUP BY m.id_maladie, m.nom_maladie
     """)
     return render_template("letalite.html", lignes=lignes)
+
+@app.route("/maladies", methods=["GET", "POST"])
+def maladies():
+    erreur = None
+
+    # Si le formulaire a été envoyé (POST), on enregistre la maladie
+    if request.method == "POST":
+        nom = request.form.get("nom_maladie", "").strip()
+        code = request.form.get("code_cim10", "").strip() or None
+        duree = request.form.get("duree_incubation_jours", "").strip() or None
+
+        if not nom:
+            erreur = "Le nom de la maladie est obligatoire."
+        else:
+            try:
+                execute(
+                    "INSERT INTO maladie (nom_maladie, code_cim10, duree_incubation_jours) "
+                    "VALUES (%s, %s, %s)",
+                    (nom, code, duree),
+                )
+                return redirect("/maladies?ok=1")
+            except pymysql.err.IntegrityError:
+                erreur = "Cette maladie existe déjà dans la base."
+
+    # Dans tous les cas, on affiche la liste à jour
+    liste = query("SELECT * FROM maladie ORDER BY nom_maladie")
+    return render_template(
+        "maladies.html",
+        maladies=liste,
+        erreur=erreur,
+        ok=request.args.get("ok"),
+    )
+@app.route("/patients", methods=["GET", "POST"])
+def patients():
+    erreur = None
+
+    if request.method == "POST":
+        nom = request.form.get("nom", "").strip()
+        prenom = request.form.get("prenom", "").strip()
+        date_naissance = request.form.get("date_naissance", "").strip()
+        sexe = request.form.get("sexe", "").strip()
+        telephone = request.form.get("telephone", "").strip() or None
+
+        if not (nom and prenom and date_naissance and sexe):
+            erreur = "Tous les champs marqués * sont obligatoires."
+        else:
+            # Le code anonymisé (P0001, P0002...) est créé automatiquement
+            prochain = query("SELECT COALESCE(MAX(id_patient), 0) + 1 AS n FROM patient")[0]["n"]
+            code = f"P{prochain:04d}"
+            execute(
+                "INSERT INTO patient (code_patient, nom, prenom, date_naissance, sexe, telephone) "
+                "VALUES (%s, %s, %s, %s, %s, %s)",
+                (code, nom, prenom, date_naissance, sexe, telephone),
+            )
+            return redirect("/patients?ok=1")
+
+    liste = query("SELECT * FROM patient ORDER BY id_patient DESC LIMIT 50")
+    return render_template(
+        "patients.html",
+        patients=liste,
+        erreur=erreur,
+        ok=request.args.get("ok"),
+    )
+@app.route("/nouveau-cas", methods=["GET", "POST"])
+def nouveau_cas():
+    erreur = None
+
+    if request.method == "POST":
+        id_patient = request.form.get("id_patient")
+        id_maladie = request.form.get("id_maladie")
+        id_zone = request.form.get("id_zone")
+        id_structure = request.form.get("id_structure")
+        debut = request.form.get("date_debut_symptomes")
+        notif = request.form.get("date_notification")
+        classification = request.form.get("classification")
+
+        if not all([id_patient, id_maladie, id_zone, id_structure, debut, notif, classification]):
+            erreur = "Tous les champs sont obligatoires."
+        elif notif < debut:
+            # Règle de gestion du MLD : la notification ne peut pas précéder les symptômes
+            erreur = "La date de notification ne peut pas être antérieure au début des symptômes."
+        else:
+            execute(
+                "INSERT INTO cas (date_debut_symptomes, date_notification, classification, "
+                "id_patient, id_maladie, id_zone, id_structure) "
+                "VALUES (%s, %s, %s, %s, %s, %s, %s)",
+                (debut, notif, classification, id_patient, id_maladie, id_zone, id_structure),
+            )
+            return redirect("/nouveau-cas?ok=1")
+
+    # Listes déroulantes alimentées par la base
+    patients = query("SELECT id_patient, code_patient, nom, prenom FROM patient ORDER BY nom, prenom")
+    maladies = query("SELECT id_maladie, nom_maladie FROM maladie ORDER BY nom_maladie")
+    communes = query("""
+        SELECT z.id_zone, z.nom_zone
+        FROM zone_geo z
+        JOIN niveau_geo n ON n.id_niveau = z.id_niveau AND n.rang = 3
+        ORDER BY z.nom_zone
+    """)
+    structures = query("SELECT id_structure, nom_structure FROM structure_sante ORDER BY nom_structure")
+
+    return render_template(
+        "nouveau_cas.html",
+        patients=patients,
+        maladies=maladies,
+        communes=communes,
+        structures=structures,
+        erreur=erreur,
+        ok=request.args.get("ok"),
+    )
+
 if __name__ == "__main__":
     app.run(debug=True)
