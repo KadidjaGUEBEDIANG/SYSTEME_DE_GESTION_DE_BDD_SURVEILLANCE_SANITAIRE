@@ -173,6 +173,61 @@ def nouveau_cas():
         erreur=erreur,
         ok=request.args.get("ok"),
     )
+@app.route("/tests", methods=["GET", "POST"])
+def tests():
+    erreur = None
+
+    if request.method == "POST":
+        id_cas = request.form.get("id_cas")
+        type_test = request.form.get("type_test")
+        date_prelevement = request.form.get("date_prelevement")
+        id_structure = request.form.get("id_structure")
+        resultat = request.form.get("resultat") or None
+        date_resultat = request.form.get("date_resultat") or None
+
+        if not all([id_cas, type_test, date_prelevement, id_structure]):
+            erreur = "Le cas, le type de test, la date de prélèvement et le laboratoire sont obligatoires."
+        elif date_resultat and date_resultat < date_prelevement:
+            # Règle du schéma : le résultat ne peut pas précéder le prélèvement
+            erreur = "La date du résultat ne peut pas être antérieure à la date de prélèvement."
+        elif resultat and not date_resultat:
+            erreur = "Un résultat rendu doit avoir une date de résultat."
+        elif date_resultat and not resultat:
+            erreur = "Une date de résultat doit être accompagnée d'un résultat."
+        else:
+            execute(
+                "INSERT INTO test_labo (type_test, date_prelevement, date_resultat, resultat, id_cas, id_structure) "
+                "VALUES (%s, %s, %s, %s, %s, %s)",
+                (type_test, date_prelevement, date_resultat, resultat, id_cas, id_structure),
+            )
+            return redirect("/tests?ok=1")
+
+    cas = query("""
+        SELECT c.id_cas, p.code_patient, m.nom_maladie, c.date_debut_symptomes
+        FROM cas c
+        JOIN patient p ON p.id_patient = c.id_patient
+        JOIN maladie m ON m.id_maladie = c.id_maladie
+        ORDER BY c.id_cas DESC
+        LIMIT 200
+    """)
+    labos = query("SELECT id_structure, nom_structure FROM structure_sante ORDER BY nom_structure")
+    derniers = query("""
+        SELECT t.id_test, t.type_test, t.date_prelevement, t.resultat,
+               c.id_cas, p.code_patient
+        FROM test_labo t
+        JOIN cas c ON c.id_cas = t.id_cas
+        JOIN patient p ON p.id_patient = c.id_patient
+        ORDER BY t.id_test DESC
+        LIMIT 50
+    """)
+    return render_template(
+        "tests.html",
+        cas=cas,
+        labos=labos,
+        derniers=derniers,
+        erreur=erreur,
+        ok=request.args.get("ok"),
+    )
 
 if __name__ == "__main__":
     app.run(debug=True)

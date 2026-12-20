@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block titre %}Tests de laboratoire{% endblock %}
+{% block contenu %}
+<h1>Tests de laboratoire</h1>
+
+{% if ok %}
+<p class="message succes">Le test a bien été enregistré.</p>
+{% endif %}
+{% if erreur %}
+<p class="message erreur">{{ erreur }}</p>
+{% endif %}
+
+<div class="carte-formulaire">
+  <form method="post" action="/tests">
+    <label>Cas concerné *
+      <select name="id_cas" required>
+        <option value="">-- Choisir un cas --</option>
+        {% for c in cas %}
+        <option value="{{ c.id_cas }}">Cas {{ c.id_cas }} - {{ c.code_patient }} - {{ c.nom_maladie }} ({{ c.date_debut_symptomes }})</option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <label>Type de test *
+      <select name="type_test" required>
+        <option value="">-- Choisir --</option>
+        <option value="TDR">TDR (test rapide)</option>
+        <option value="GOUTTE_EPAISSE">Goutte épaisse</option>
+        <option value="PCR">PCR</option>
+        <option value="SEROLOGIE">Sérologie</option>
+      </select>
+    </label>
+
+    <label>Laboratoire ou structure *
+      <select name="id_structure" required>
+        <option value="">-- Choisir --</option>
+        {% for s in labos %}
+        <option value="{{ s.id_structure }}">{{ s.nom_structure }}</option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <label>Date de prélèvement *
+      <input type="date" name="date_prelevement" required>
+    </label>
+
+    <label>Résultat (laisser vide si le test est en attente)
+      <select name="resultat">
+        <option value="">-- En attente --</option>
+        <option value="POSITIF">Positif</option>
+        <option value="NEGATIF">Négatif</option>
+        <option value="INDETERMINE">Indéterminé</option>
+      </select>
+    </label>
+
+    <label>Date du résultat
+      <input type="date" name="date_resultat">
+    </label>
+
+    <button type="submit" class="bouton">Enregistrer le test</button>
+  </form>
+</div>
+
+<h2>Derniers tests enregistrés</h2>
+<table>
+  <tr>
+    <th>N° test</th>
+    <th>Cas</th>
+    <th>Patient</th>
+    <th>Type</th>
+    <th>Prélèvement</th>
+    <th>Résultat</th>
+  </tr>
+  {% for t in derniers %}
+  <tr>
+    <td>{{ t.id_test }}</td>
+    <td>{{ t.id_cas }}</td>
+    <td>{{ t.code_patient }}</td>
+    <td>{{ t.type_test }}</td>
+    <td>{{ t.date_prelevement }}</td>
+    <td>{{ t.resultat or 'En attente' }}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% endblock %}
