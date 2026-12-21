@@ -1,6 +1,7 @@
 from flask import Flask, render_template, request, redirect
 import pymysql
 from db import query, execute
+from outils import normaliser_nom, normaliser_prenom, normaliser_structure
 
 app = Flask(__name__)
 
@@ -100,8 +101,8 @@ def patients():
     erreur = None
 
     if request.method == "POST":
-        nom = request.form.get("nom", "").strip()
-        prenom = request.form.get("prenom", "").strip()
+        nom = normaliser_nom(request.form.get("nom", ""))
+        prenom = normaliser_prenom(request.form.get("prenom", ""))
         date_naissance = request.form.get("date_naissance", "").strip()
         sexe = request.form.get("sexe", "").strip()
         telephone = request.form.get("telephone", "").strip() or None
@@ -109,7 +110,6 @@ def patients():
         if not (nom and prenom and date_naissance and sexe):
             erreur = "Tous les champs marqués * sont obligatoires."
         else:
-            # Le code anonymisé (P0001, P0002...) est créé automatiquement
             prochain = query("SELECT COALESCE(MAX(id_patient), 0) + 1 AS n FROM patient")[0]["n"]
             code = f"P{prochain:04d}"
             execute(
@@ -126,6 +126,7 @@ def patients():
         erreur=erreur,
         ok=request.args.get("ok"),
     )
+
 @app.route("/nouveau-cas", methods=["GET", "POST"])
 def nouveau_cas():
     erreur = None
@@ -142,7 +143,6 @@ def nouveau_cas():
         if not all([id_patient, id_maladie, id_zone, id_structure, debut, notif, classification]):
             erreur = "Tous les champs sont obligatoires."
         elif notif < debut:
-            # Règle de gestion du MLD : la notification ne peut pas précéder les symptômes
             erreur = "La date de notification ne peut pas être antérieure au début des symptômes."
         else:
             execute(
@@ -153,22 +153,46 @@ def nouveau_cas():
             )
             return redirect("/nouveau-cas?ok=1")
 
-    # Listes déroulantes alimentées par la base
     patients = query("SELECT id_patient, code_patient, nom, prenom FROM patient ORDER BY nom, prenom")
     maladies = query("SELECT id_maladie, nom_maladie FROM maladie ORDER BY nom_maladie")
-    communes = query("""
-        SELECT z.id_zone, z.nom_zone
-        FROM zone_geo z
-        JOIN niveau_geo n ON n.id_niveau = z.id_niveau AND n.rang = 3
-        ORDER BY z.nom_zone
-    """)
     structures = query("SELECT id_structure, nom_structure FROM structure_sante ORDER BY nom_structure")
+
+    # Régions du Sénégal et communes rattachées à chacune
+    zones = query("""
+        SELECT z.id_zone, z.code_zone, z.nom_zone, z.id_zone_parent, n.rang
+        FROM zone_geo z
+        JOIN niveau_geo n ON n.id_niveau = z.id_niveau
+    """)
+    par_id = {z["id_zone"]: z for z in zones}
+
+    def region_de(id_zone):
+        """Remonte la hiérarchie jusqu'à la région (rang 1)."""
+        zone = par_id.get(id_zone)
+        while zone and zone["rang"] != 1:
+            zone = par_id.get(zone["id_zone_parent"])
+        return zone["id_zone"] if zone else None
+
+    regions = sorted(
+        [{"id": z["id_zone"], "nom": z["nom_zone"]}
+         for z in zones if z["rang"] == 1 and z["code_zone"].startswith("SN-")],
+        key=lambda r: r["nom"],
+    )
+
+    communes_par_region = {}
+    for z in zones:
+        if z["rang"] == 3:
+            r = region_de(z["id_zone"])
+            if r is not None:
+                communes_par_region.setdefault(r, []).append({"id": z["id_zone"], "nom": z["nom_zone"]})
+    for liste in communes_par_region.values():
+        liste.sort(key=lambda c: c["nom"])
 
     return render_template(
         "nouveau_cas.html",
         patients=patients,
         maladies=maladies,
-        communes=communes,
+        regions=regions,
+        communes_par_region=communes_par_region,
         structures=structures,
         erreur=erreur,
         ok=request.args.get("ok"),
@@ -356,6 +380,48 @@ def indicateurs():
         mois_pic=mois_pic,
         incidence=round(nb_conf * 100000 / population, 1) if population else None,
         letalite=pct(nb_deces, nb_conf),
+    )
+@app.route("/structures", methods=["GET", "POST"])
+def structures():
+    erreur = None
+
+    if request.method == "POST":
+        nom = normaliser_structure(request.form.get("nom_structure", ""))
+        type_structure = request.form.get("type_structure", "").strip()
+        adresse = " ".join(request.form.get("adresse", "").split()) or None
+        id_region = request.form.get("id_region", "").strip()
+
+        if not (nom and type_structure and id_region):
+            erreur = "Le nom, le type de structure et la région sont obligatoires."
+        else:
+            # Comparaison sur le nom harmonisé, sans tenir compte de la casse
+            existantes = query("SELECT nom_structure FROM structure_sante")
+            deja = {normaliser_structure(s["nom_structure"]).lower() for s in existantes}
+            if nom.lower() in deja:
+                erreur = f"La structure « {nom} » existe déjà dans la base."
+            else:
+                execute(
+                    "INSERT INTO structure_sante (nom_structure, type_structure, adresse, id_zone) "
+                    "VALUES (%s, %s, %s, %s)",
+                    (nom, type_structure, adresse, id_region),
+                )
+                return redirect("/structures?ok=1")
+
+    # Seules les régions du Sénégal (code commençant par SN-)
+    regions = query("""
+        SELECT z.id_zone, z.nom_zone
+        FROM zone_geo z
+        JOIN niveau_geo n ON n.id_niveau = z.id_niveau AND n.rang = 1
+        WHERE LEFT(z.code_zone, 3) = 'SN-'
+        ORDER BY z.nom_zone
+    """)
+    liste = query("SELECT nom_structure, type_structure, adresse FROM structure_sante ORDER BY nom_structure")
+    return render_template(
+        "structures.html",
+        regions=regions,
+        structures=liste,
+        erreur=erreur,
+        ok=request.args.get("ok"),
     )
 
 if __name__ == "__main__":

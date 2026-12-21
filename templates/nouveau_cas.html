@@ -30,12 +30,18 @@
       </select>
     </label>
 
-    <label>Commune de résidence *
-      <select name="id_zone" required>
-        <option value="">-- Choisir une commune --</option>
-        {% for z in communes %}
-        <option value="{{ z.id_zone }}">{{ z.nom_zone }}</option>
+    <label>Région de résidence *
+      <select id="region" required>
+        <option value="">-- Choisir une région --</option>
+        {% for r in regions %}
+        <option value="{{ r.id }}">{{ r.nom }}</option>
         {% endfor %}
+      </select>
+    </label>
+
+    <label>Commune de résidence *
+      <select name="id_zone" id="commune" required>
+        <option value="">-- Choisir d'abord une région --</option>
       </select>
     </label>
 
@@ -68,4 +74,27 @@
     <button type="submit" class="bouton">Enregistrer le cas</button>
   </form>
 </div>
+
+<script>
+  // Communes de chaque région, fournies par le serveur
+  const communesParRegion = {{ communes_par_region | tojson }};
+  const selectRegion = document.getElementById("region");
+  const selectCommune = document.getElementById("commune");
+
+  selectRegion.addEventListener("change", function () {
+    selectCommune.innerHTML = "";
+    const communes = communesParRegion[this.value] || [];
+    if (communes.length === 0) {
+      selectCommune.innerHTML = '<option value="">-- Aucune commune enregistrée --</option>';
+      return;
+    }
+    selectCommune.innerHTML = '<option value="">-- Choisir une commune --</option>';
+    communes.forEach(function (c) {
+      const option = document.createElement("option");
+      option.value = c.id;
+      option.textContent = c.nom;
+      selectCommune.appendChild(option);
+    });
+  });
+</script>
 {% endblock %}
