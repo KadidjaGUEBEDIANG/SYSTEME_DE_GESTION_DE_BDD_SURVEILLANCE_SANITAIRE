@@ -1,150 +1,347 @@
-body {
-  font-family: Arial, sans-serif;
-  background: #eef7f6;
-  margin: 0;
-  color: #1f2d2d;
+:root {
+  --teal: #0fb5a6;
+  --teal-fonce: #0a8f83;
+  --navy: #0b2545;
+  --fond: #f3faf9;
+  --gris: #5b6b6a;
+  --bordure: #d5ebe8;
 }
 
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: "Segoe UI", Roboto, Arial, sans-serif;
+  background: var(--fond);
+  color: var(--navy);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+/* ---------- En-tête et menu ---------- */
 .entete {
-  background: #1a8f86;
-  color: white;
-  padding: 15px 30px;
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: #fff;
+  box-shadow: 0 2px 12px rgba(11, 37, 69, 0.08);
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  flex-wrap: wrap;
+  justify-content: space-between;
+  padding: 12px 5%;
 }
 
 .logo {
-  font-size: 20px;
-  font-weight: bold;
-}
-
-.entete nav a {
-  color: white;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--navy);
   text-decoration: none;
-  margin-left: 18px;
-  padding: 8px 14px;
+}
+
+.logo-icone {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--teal);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  line-height: 1;
+}
+
+.logo b { color: var(--teal); }
+
+.menu {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.menu a {
+  color: var(--navy);
+  text-decoration: none;
+  padding: 8px 12px;
   border-radius: 20px;
+  font-size: 14px;
+  font-weight: 500;
 }
 
-.entete nav a:hover {
-  background: rgba(255, 255, 255, 0.2);
+.menu a:hover {
+  background: #e3f6f3;
+  color: var(--teal-fonce);
 }
 
+.menu-toggle { display: none; }
+
+.menu-bouton {
+  display: none;
+  font-size: 28px;
+  cursor: pointer;
+  color: var(--navy);
+  user-select: none;
+}
+
+/* Sur téléphone et tablette : menu rétractable */
+@media (max-width: 1000px) {
+  .menu-bouton { display: block; }
+  .menu {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    background: #fff;
+    flex-direction: column;
+    padding: 10px 5%;
+    box-shadow: 0 10px 16px rgba(11, 37, 69, 0.1);
+  }
+  .menu-toggle:checked ~ .menu { display: flex; }
+  .menu a { padding: 12px 10px; font-size: 16px; }
+}
+
+/* ---------- Contenu ---------- */
 .contenu {
-  max-width: 1100px;
-  margin: 30px auto;
-  padding: 0 20px;
+  max-width: 1150px;
+  margin: 0 auto;
+  padding: 30px 5%;
 }
 
 h1 {
-  color: #1a8f86;
+  font-size: clamp(24px, 3.5vw, 34px);
+  margin: 0 0 12px;
+  color: var(--navy);
 }
 
+h2 { color: var(--navy); font-size: 22px; }
+
+.titre-section {
+  text-align: center;
+  margin: 40px 0 24px;
+}
+
+/* ---------- Bandeau d'accueil ---------- */
+.hero {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 40px;
+  align-items: center;
+  background: linear-gradient(135deg, #e4f8f5, #ffffff);
+  border-radius: 24px;
+  padding: 50px 45px;
+}
+
+.hero h1 span { color: var(--teal); }
+
+.hero p {
+  color: var(--gris);
+  font-size: 17px;
+}
+
+.hero-image {
+  width: 100%;
+  max-height: 360px;
+  object-fit: contain;
+  border-radius: 20px;
+}
+
+.boutons {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 22px;
+}
+
+/* ---------- Boutons ---------- */
+.bouton {
+  display: inline-block;
+  background: var(--teal);
+  color: #fff;
+  padding: 12px 26px;
+  border-radius: 30px;
+  text-decoration: none;
+  border: none;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 6px 14px rgba(15, 181, 166, 0.3);
+  transition: background 0.2s;
+}
+
+.bouton:hover { background: var(--teal-fonce); }
+
+.bouton-secondaire {
+  background: #fff;
+  color: var(--teal-fonce);
+  border: 2px solid var(--teal);
+  box-shadow: none;
+}
+
+.bouton-secondaire:hover { background: #e4f8f5; }
+
+/* ---------- Cartes ---------- */
 .cartes {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
   gap: 20px;
-  margin-top: 25px;
 }
 
 .carte {
-  background: white;
-  border-radius: 14px;
-  padding: 22px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  display: block;
+  background: #fff;
+  border-radius: 18px;
+  padding: 24px;
+  box-shadow: 0 2px 10px rgba(11, 37, 69, 0.06);
   text-decoration: none;
   color: inherit;
-  border-top: 5px solid #1a8f86;
+  transition: transform 0.2s, box-shadow 0.2s;
 }
 
 .carte:hover {
-  transform: translateY(-3px);
-  transition: 0.2s;
+  transform: translateY(-4px);
+  box-shadow: 0 10px 22px rgba(11, 37, 69, 0.12);
 }
 
 .carte h3 {
-  margin-top: 0;
-  color: #1a8f86;
+  margin: 10px 0 6px;
+  color: var(--navy);
+  font-size: 18px;
 }
 
-table {
-  width: 100%;
-  border-collapse: collapse;
-  background: white;
-  border-radius: 10px;
-  overflow: hidden;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+.carte p {
+  margin: 0;
+  color: var(--gris);
+  font-size: 14px;
 }
 
-th {
-  background: #1a8f86;
-  color: white;
-  padding: 10px;
-  text-align: left;
+.icone {
+  width: 56px;
+  height: 56px;
 }
 
-td {
-  padding: 9px 10px;
-  border-bottom: 1px solid #e3efee;
-}
-
-.bouton {
-  display: inline-block;
-  background: #f28c28;
-  color: white;
-  padding: 10px 20px;
-  border-radius: 25px;
-  text-decoration: none;
-  border: none;
-  cursor: pointer;
-  font-size: 15px;
-}
-
-.pied {
-  text-align: center;
-  color: #6b7f7d;
-  font-size: 13px;
-  padding: 20px;
-}
-
+/* ---------- Formulaires ---------- */
 .carte-formulaire {
-  background: white;
-  border-radius: 14px;
-  padding: 22px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-  max-width: 500px;
+  background: #fff;
+  border-radius: 18px;
+  padding: 28px;
+  box-shadow: 0 2px 10px rgba(11, 37, 69, 0.06);
+  max-width: 620px;
   margin-bottom: 30px;
 }
 
 .carte-formulaire label {
   display: block;
-  margin-bottom: 14px;
-  font-weight: bold;
+  margin-bottom: 16px;
+  font-weight: 600;
+  color: var(--navy);
 }
 
-.carte-formulaire input {
+.carte-formulaire input,
+.carte-formulaire select,
+.carte-formulaire textarea {
+  display: block;
   width: 100%;
-  padding: 9px;
-  margin-top: 5px;
-  border: 1px solid #b8d4d1;
-  border-radius: 8px;
-  box-sizing: border-box;
-  font-size: 15px;
+  margin-top: 6px;
+  padding: 11px 12px;
+  border: 1px solid var(--bordure);
+  border-radius: 10px;
+  font-size: 16px; /* 16 px évite le zoom automatique sur iPhone */
+  background: #fff;
+  color: var(--navy);
 }
 
+.carte-formulaire input:focus,
+.carte-formulaire select:focus {
+  outline: none;
+  border-color: var(--teal);
+  box-shadow: 0 0 0 3px rgba(15, 181, 166, 0.2);
+}
+
+/* ---------- Tableaux ---------- */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 2px 10px rgba(11, 37, 69, 0.06);
+  margin-bottom: 20px;
+}
+
+th {
+  background: var(--teal);
+  color: #fff;
+  padding: 12px;
+  text-align: left;
+  font-weight: 600;
+}
+
+td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--bordure);
+}
+
+tr:nth-child(even) td { background: #f8fdfc; }
+
+/* Sur téléphone, un tableau large défile horizontalement */
+@media (max-width: 700px) {
+  table {
+    display: block;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+}
+
+/* ---------- Messages ---------- */
 .message {
   padding: 12px 16px;
-  border-radius: 10px;
+  border-radius: 12px;
+  margin-bottom: 18px;
 }
 
-.succes {
-  background: #d9f2ee;
-  color: #0f5f58;
+.succes { background: #d8f7f1; color: #0b6b5e; }
+.erreur { background: #fde2e2; color: #9b1c1c; }
+
+.note {
+  font-size: 13px;
+  color: var(--gris);
+  margin-top: 16px;
 }
 
-.erreur {
-  background: #fde2e2;
-  color: #9b1c1c;
+/* ---------- Pied de page ---------- */
+.pied {
+  background: var(--navy);
+  color: #cfe6e3;
+  text-align: center;
+  padding: 22px 5%;
+  font-size: 14px;
+  margin-top: 40px;
+}
+
+/* ---------- Téléphone ---------- */
+@media (max-width: 800px) {
+  .hero {
+    grid-template-columns: 1fr;
+    padding: 30px 22px;
+    text-align: center;
+    gap: 24px;
+  }
+  .boutons { justify-content: center; }
+  .hero-image { max-height: 240px; }
+  .carte-formulaire { padding: 20px; }
+}
+
+@media (max-width: 500px) {
+  .contenu { padding: 20px 4%; }
+  .hero h1 { font-size: 24px; }
+  .cartes { grid-template-columns: repeat(2, 1fr); gap: 14px; }
+  .carte { padding: 16px; }
+  .carte h3 { font-size: 15px; }
+  .carte p { display: none; }
+  .icone { width: 46px; height: 46px; }
+  .logo { font-size: 16px; }
 }

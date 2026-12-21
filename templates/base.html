@@ -8,18 +8,26 @@
 </head>
 <body>
   <header class="entete">
-    <div class="logo">Surveillance sanitaire</div>
-    <nav>
+    <a class="logo" href="/">
+      <span class="logo-icone">+</span>
+      <span>Surveillance <b>sanitaire</b></span>
+    </a>
+
+    <!-- Bouton ☰ pour afficher le menu sur téléphone -->
+    <input type="checkbox" id="menu-toggle" class="menu-toggle">
+    <label for="menu-toggle" class="menu-bouton" aria-label="Ouvrir le menu">☰</label>
+
+    <nav class="menu">
       <a href="/">Accueil</a>
       <a href="/cas">Cas notifiés</a>
-      <a href="/stats">Effectifs</a>
-      <a href="/structures">Structures</a>
-      <a href="/maladies">Maladies</a>
-      <a href="/patients">Patients</a>
       <a href="/nouveau-cas">Nouveau cas</a>
+      <a href="/patients">Patients</a>
       <a href="/tests">Tests</a>
       <a href="/evolution">Évolution</a>
-     <a href="/indicateurs">Indicateurs</a>
+      <a href="/structures">Structures</a>
+      <a href="/maladies">Maladies</a>
+      <a href="/stats">Effectifs</a>
+      <a href="/indicateurs">Indicateurs</a>
     </nav>
   </header>
 
@@ -27,6 +35,8 @@
     {% block contenu %}{% endblock %}
   </main>
 
-  <footer class="pied">Projet de base de données : données fictives</footer>
+  <footer class="pied">
+    Plateforme de surveillance sanitaire · Projet de base de données (données fictives)
+  </footer>
 </body>
 </html>

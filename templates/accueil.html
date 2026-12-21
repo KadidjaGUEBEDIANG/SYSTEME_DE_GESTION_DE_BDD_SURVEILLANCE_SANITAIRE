@@ -4,10 +4,13 @@
 
 <section class="hero">
   <div class="hero-texte">
-    <h1>Plateforme de surveillance sanitaire</h1>
-    <p>Enregistrer les cas de maladies à déclaration obligatoire, suivre leur évolution
-       et analyser les données épidémiologiques.</p>
-    <a class="bouton" href="/nouveau-cas">Notifier un cas</a>
+    <h1>Surveillance sanitaire <span>simple et efficace</span></h1>
+    <p>Notifiez les cas de maladies à déclaration obligatoire, suivez leur évolution
+       et analysez les données épidémiologiques.</p>
+    <div class="boutons">
+      <a class="bouton" href="/nouveau-cas">Notifier un cas</a>
+      <a class="bouton bouton-secondaire" href="/indicateurs">Voir les indicateurs</a>
+    </div>
   </div>
   <img class="hero-image" src="{{ url_for('static', filename='images/hero_accueil.png') }}" alt="Illustration médicale">
 </section>
