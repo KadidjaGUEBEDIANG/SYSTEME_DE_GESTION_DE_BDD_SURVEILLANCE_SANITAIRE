@@ -1,21 +1,65 @@
 {% extends "base.html" %}
 {% block titre %}Accueil - Surveillance sanitaire{% endblock %}
 {% block contenu %}
-<h1>Bienvenue sur la plateforme de surveillance</h1>
-<p>Cette application permet d'enregistrer les cas de maladies à déclaration obligatoire et d'en suivre l'évolution.</p>
+
+<section class="hero">
+  <div class="hero-texte">
+    <h1>Plateforme de surveillance sanitaire</h1>
+    <p>Enregistrer les cas de maladies à déclaration obligatoire, suivre leur évolution
+       et analyser les données épidémiologiques.</p>
+    <a class="bouton" href="/nouveau-cas">Notifier un cas</a>
+  </div>
+  <img class="hero-image" src="{{ url_for('static', filename='images/hero_accueil.png') }}" alt="Illustration médicale">
+</section>
+
+<h2 class="titre-section">Accès rapides</h2>
 
 <div class="cartes">
+  <a class="carte" href="/nouveau-cas">
+    <img class="icone" src="{{ url_for('static', filename='icones/trousse_secours.png') }}" alt="">
+    <h3>Notifier un cas</h3>
+    <p>Enregistrer un nouveau cas de maladie.</p>
+  </a>
   <a class="carte" href="/cas">
+    <img class="icone" src="{{ url_for('static', filename='icones/fiche_medicale.png') }}" alt="">
     <h3>Cas notifiés</h3>
     <p>Consulter la liste des cas enregistrés.</p>
   </a>
+  <a class="carte" href="/patients">
+    <img class="icone" src="{{ url_for('static', filename='icones/stethoscope.png') }}" alt="">
+    <h3>Patients</h3>
+    <p>Enregistrer et consulter les patients.</p>
+  </a>
+  <a class="carte" href="/tests">
+    <img class="icone" src="{{ url_for('static', filename='icones/tube_essai.png') }}" alt="">
+    <h3>Tests de laboratoire</h3>
+    <p>Enregistrer les tests et leurs résultats.</p>
+  </a>
+  <a class="carte" href="/evolution">
+    <img class="icone" src="{{ url_for('static', filename='icones/coeur_ecg.png') }}" alt="">
+    <h3>Évolution</h3>
+    <p>Suivre l'état des patients.</p>
+  </a>
+  <a class="carte" href="/maladies">
+    <img class="icone" src="{{ url_for('static', filename='icones/adn.png') }}" alt="">
+    <h3>Maladies</h3>
+    <p>Gérer la liste des maladies.</p>
+  </a>
+  <a class="carte" href="/structures">
+    <img class="icone" src="{{ url_for('static', filename='icones/ambulance.png') }}" alt="">
+    <h3>Structures de santé</h3>
+    <p>Hôpitaux, centres et postes de santé.</p>
+  </a>
   <a class="carte" href="/stats">
+    <img class="icone" src="{{ url_for('static', filename='icones/microscope.png') }}" alt="">
     <h3>Effectifs</h3>
-    <p>Nombre de cas par maladie et par classification.</p>
+    <p>Nombre de cas par maladie et classification.</p>
   </a>
   <a class="carte" href="/indicateurs">
+    <img class="icone" src="{{ url_for('static', filename='icones/loupe_ecg.png') }}" alt="">
     <h3>Indicateurs</h3>
     <p>Âge, délais et létalité par maladie.</p>
   </a>
 </div>
+
 {% endblock %}
