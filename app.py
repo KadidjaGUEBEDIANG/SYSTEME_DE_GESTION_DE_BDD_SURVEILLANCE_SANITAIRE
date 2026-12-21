@@ -277,6 +277,86 @@ def evolution():
         erreur=erreur,
         ok=request.args.get("ok"),
     )
+@app.route("/indicateurs")
+def indicateurs():
+    import statistics
+    from collections import Counter
+
+    maladies = query("SELECT id_maladie, nom_maladie FROM maladie ORDER BY nom_maladie")
+    if not maladies:
+        return render_template("indicateurs.html", maladies=[], choix=None, total=0)
+
+    # Maladie choisie dans la liste déroulante (par défaut, la première)
+    choix = request.args.get("maladie", type=int) or maladies[0]["id_maladie"]
+    maladie_nom = next((m["nom_maladie"] for m in maladies if m["id_maladie"] == choix), "")
+
+    # Tous les cas de cette maladie, avec le sexe et l'âge au début des symptômes
+    cas = query("""
+        SELECT c.id_cas, c.classification, c.date_debut_symptomes, c.date_notification,
+               p.sexe, TIMESTAMPDIFF(YEAR, p.date_naissance, c.date_debut_symptomes) AS age
+        FROM cas c
+        JOIN patient p ON p.id_patient = c.id_patient
+        WHERE c.id_maladie = %s
+    """, (choix,))
+
+    total = len(cas)
+    confirmes = [c for c in cas if c["classification"] == "CONFIRME"]
+    nb_conf = len(confirmes)
+    hommes = sum(1 for c in cas if c["sexe"] == "M")
+    femmes = total - hommes
+
+    def resume(valeurs):
+        """Médiane, quartiles, moyenne et écart-type d'une liste de valeurs."""
+        if not valeurs:
+            return None
+        v = sorted(valeurs)
+        res = {"mediane": statistics.median(v), "moyenne": round(statistics.mean(v), 1)}
+        if len(v) >= 2:
+            q = statistics.quantiles(v, n=4)
+            res["q1"], res["q3"] = q[0], q[2]
+            res["ecart_type"] = round(statistics.stdev(v), 1)
+        return res
+
+    def pct(a, b):
+        return round(100 * a / b, 1) if b else None
+
+    age = resume([c["age"] for c in cas if c["age"] is not None])
+    delai = resume([(c["date_notification"] - c["date_debut_symptomes"]).days for c in cas])
+
+    mois_noms = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet",
+                 "août", "septembre", "octobre", "novembre", "décembre"]
+    mois = Counter(c["date_debut_symptomes"].month for c in cas)
+    mois_pic = mois_noms[mois.most_common(1)[0][0] - 1] if mois else None
+
+    # Létalité : décès parmi les cas confirmés (même logique que la page Q5)
+    deces_ids = {r["id_cas"] for r in query("SELECT id_cas FROM evolution_cas WHERE etat = 'DECEDE'")}
+    nb_deces = sum(1 for c in confirmes if c["id_cas"] in deces_ids)
+
+    # Population totale des communes (niveau de rang 3), pour l'incidence
+    pop = query("""
+        SELECT SUM(z.population) AS pop
+        FROM zone_geo z
+        JOIN niveau_geo n ON n.id_niveau = z.id_niveau AND n.rang = 3
+    """)
+    population = float(pop[0]["pop"] or 0)
+
+    return render_template(
+        "indicateurs.html",
+        maladies=maladies,
+        choix=choix,
+        maladie_nom=maladie_nom,
+        total=total,
+        nb_conf=nb_conf,
+        nb_deces=nb_deces,
+        pct_h=pct(hommes, total),
+        pct_f=pct(femmes, total),
+        ratio=round(hommes / femmes, 2) if femmes else None,
+        age=age,
+        delai=delai,
+        mois_pic=mois_pic,
+        incidence=round(nb_conf * 100000 / population, 1) if population else None,
+        letalite=pct(nb_deces, nb_conf),
+    )
 
 if __name__ == "__main__":
     app.run(debug=True)
