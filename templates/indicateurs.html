@@ -85,11 +85,6 @@
     <td>Mode</td>
   </tr>
   <tr>
-    <td>Incidence pour 100 000 habitants (cas confirmés)</td>
-    <td>{{ incidence if incidence is not none else '—' }}</td>
-    <td>Taux pour 100 000 habitants</td>
-  </tr>
-  <tr>
     <td>Létalité parmi les cas confirmés</td>
     <td>{{ letalite ~ ' %' if letalite is not none else '—' }} ({{ nb_deces }} décès)</td>
     <td>Proportion (décès / cas confirmés)</td>
@@ -97,8 +92,7 @@
 </table>
 
 <p class="note">
-  L'incidence est calculée sur la population totale des communes enregistrées dans la base.
-  La létalité ne porte que sur les cas confirmés. L'écart-type est celui de l'échantillon (division par n-1), comme dans le cours.
+  La létalité ne porte que sur les cas confirmés. L'écart-type est celui de l'échantillon (division par n-1).
 </p>
 {% endif %}
 {% endblock %}

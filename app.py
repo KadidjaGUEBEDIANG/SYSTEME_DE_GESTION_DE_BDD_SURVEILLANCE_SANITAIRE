@@ -314,7 +314,6 @@ def indicateurs():
     choix = request.args.get("maladie", type=int) or maladies[0]["id_maladie"]
     maladie_nom = next((m["nom_maladie"] for m in maladies if m["id_maladie"] == choix), "")
 
-    # Tous les cas de cette maladie, avec le sexe et l'âge au début des symptômes
     cas = query("""
         SELECT c.id_cas, c.classification, c.date_debut_symptomes, c.date_notification,
                p.sexe, TIMESTAMPDIFF(YEAR, p.date_naissance, c.date_debut_symptomes) AS age
@@ -352,17 +351,9 @@ def indicateurs():
     mois = Counter(c["date_debut_symptomes"].month for c in cas)
     mois_pic = mois_noms[mois.most_common(1)[0][0] - 1] if mois else None
 
-    # Létalité : décès parmi les cas confirmés (même logique que la page Q5)
+    # Létalité : décès parmi les cas confirmés
     deces_ids = {r["id_cas"] for r in query("SELECT id_cas FROM evolution_cas WHERE etat = 'DECEDE'")}
     nb_deces = sum(1 for c in confirmes if c["id_cas"] in deces_ids)
-
-    # Population totale des communes (niveau de rang 3), pour l'incidence
-    pop = query("""
-        SELECT SUM(z.population) AS pop
-        FROM zone_geo z
-        JOIN niveau_geo n ON n.id_niveau = z.id_niveau AND n.rang = 3
-    """)
-    population = float(pop[0]["pop"] or 0)
 
     return render_template(
         "indicateurs.html",
@@ -378,7 +369,6 @@ def indicateurs():
         age=age,
         delai=delai,
         mois_pic=mois_pic,
-        incidence=round(nb_conf * 100000 / population, 1) if population else None,
         letalite=pct(nb_deces, nb_conf),
     )
 @app.route("/structures", methods=["GET", "POST"])
