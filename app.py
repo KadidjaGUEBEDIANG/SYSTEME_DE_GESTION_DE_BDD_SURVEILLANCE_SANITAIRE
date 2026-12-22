@@ -274,7 +274,7 @@ def evolution():
         if not all([id_cas, etat, date_evolution]):
             erreur = "Tous les champs sont obligatoires."
         else:
-            # Règle de gestion : une évolution ne peut pas précéder le début des symptômes
+            # Une évolution ne peut pas précéder le début des symptômes
             debut = query(
                 "SELECT date_debut_symptomes FROM cas WHERE id_cas = %s", (id_cas,)
             )[0]["date_debut_symptomes"]
@@ -289,7 +289,7 @@ def evolution():
                 return redirect("/evolution?ok=1")
 
     cas = query("""
-        SELECT c.id_cas, p.code_patient, m.nom_maladie, c.date_debut_symptomes
+        SELECT c.id_cas, c.classification, p.code_patient, m.nom_maladie, c.date_debut_symptomes
         FROM cas c
         JOIN patient p ON p.id_patient = c.id_patient
         JOIN maladie m ON m.id_maladie = c.id_maladie
@@ -302,8 +302,10 @@ def evolution():
         JOIN cas c ON c.id_cas = e.id_cas
         JOIN patient p ON p.id_patient = c.id_patient
         ORDER BY e.id_evolution DESC
-        LIMIT 50
+        LIMIT 10
     """)
+
+    # Toutes les variables utilisées par le template sont transmises ici
     return render_template(
         "evolution.html",
         cas=cas,
