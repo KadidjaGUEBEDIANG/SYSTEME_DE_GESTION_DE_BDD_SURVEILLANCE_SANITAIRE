@@ -1,7 +1,14 @@
 {% extends "base.html" %}
 {% block titre %}Structures de santé{% endblock %}
 {% block contenu %}
-<h1>Structures de santé</h1>
+
+<div class="page-entete">
+  <img src="{{ url_for('static', filename='icones/ambulance.png') }}" alt="">
+  <div>
+    <h1>Structures de santé</h1>
+    <p>Hôpitaux, centres, postes de santé et laboratoires qui déclarent les cas.</p>
+  </div>
+</div>
 
 {% if ok %}
 <p class="message succes">La structure a bien été enregistrée.</p>
@@ -10,37 +17,61 @@
 <p class="message erreur">{{ erreur }}</p>
 {% endif %}
 
-<div class="carte-formulaire">
-  <h3>Enregistrer une structure</h3>
-  <form method="post" action="/structures">
-    <label>Nom de la structure *
-      <input type="text" name="nom_structure" required>
-    </label>
-    <label>Type de structure *
-      <select name="type_structure" required>
-        <option value="">-- Choisir --</option>
-        <option value="HOPITAL">Hôpital</option>
-        <option value="CENTRE_SANTE">Centre de santé</option>
-        <option value="POSTE_SANTE">Poste de santé</option>
-        <option value="LABORATOIRE">Laboratoire</option>
-      </select>
-    </label>
-    <label>Région *
-      <select name="id_region" required>
-        <option value="">-- Choisir une région --</option>
-        {% for r in regions %}
-        <option value="{{ r.id_zone }}">{{ r.nom_zone }}</option>
-        {% endfor %}
-      </select>
-    </label>
-    <label>Adresse
-      <input type="text" name="adresse" maxlength="150">
-    </label>
-    <button type="submit" class="bouton">Enregistrer la structure</button>
-  </form>
+<div class="page-grille">
+
+  <div class="carte-formulaire">
+    <h3>Enregistrer une structure</h3>
+    <form method="post" action="/structures">
+      <label>Nom de la structure *
+        <input type="text" name="nom_structure" required>
+      </label>
+      <label>Type de structure *
+        <select name="type_structure" required>
+          <option value="">-- Choisir --</option>
+          <option value="HOPITAL">Hôpital</option>
+          <option value="CENTRE_SANTE">Centre de santé</option>
+          <option value="POSTE_SANTE">Poste de santé</option>
+          <option value="LABORATOIRE">Laboratoire</option>
+        </select>
+      </label>
+      <label>Région *
+        <select name="id_region" required>
+          <option value="">-- Choisir une région --</option>
+          {% for r in regions %}
+          <option value="{{ r.id_zone }}">{{ r.nom_zone }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>Adresse
+        <input type="text" name="adresse" maxlength="150">
+      </label>
+      <button type="submit" class="bouton">Enregistrer la structure</button>
+    </form>
+  </div>
+
+  <aside class="panneau">
+    <h3>Dernières structures</h3>
+    <ul class="liste-simple">
+      {% for s in recentes %}
+      <li>
+        <strong>{{ s.nom_structure }}</strong>
+        <br>
+        <small class="tel">{{ s.type_structure }}{% if s.adresse %} · {{ s.adresse }}{% endif %}</small>
+      </li>
+      {% else %}
+      <li>Aucune structure enregistrée pour le moment.</li>
+      {% endfor %}
+    </ul>
+
+    <div class="astuce">
+      <strong>Harmonisation des noms</strong><br>
+      Les noms sont mis en forme automatiquement (majuscule en début de mot, articles en minuscule). Une structure déjà présente ne peut pas être ajoutée une seconde fois.
+    </div>
+  </aside>
+
 </div>
 
-<h2>Structures enregistrées</h2>
+<h2 class="titre-section" style="text-align:left; margin-top:30px;">Liste complète</h2>
 <table>
   <tr>
     <th>Nom</th>
@@ -55,4 +86,5 @@
   </tr>
   {% endfor %}
 </table>
+
 {% endblock %}

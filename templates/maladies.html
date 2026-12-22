@@ -1,7 +1,14 @@
 {% extends "base.html" %}
 {% block titre %}Maladies{% endblock %}
 {% block contenu %}
-<h1>Gestion des maladies</h1>
+
+<div class="page-entete">
+  <img src="{{ url_for('static', filename='icones/adn.png') }}" alt="">
+  <div>
+    <h1>Gestion des maladies</h1>
+    <p>Maladies à déclaration obligatoire pouvant être notifiées dans la plateforme.</p>
+  </div>
+</div>
 
 {% if ok %}
 <p class="message succes">La maladie a bien été enregistrée.</p>
@@ -10,23 +17,50 @@
 <p class="message erreur">{{ erreur }}</p>
 {% endif %}
 
-<div class="carte-formulaire">
-  <h3>Ajouter une maladie</h3>
-  <form method="post" action="/maladies">
-    <label>Nom de la maladie *
-      <input type="text" name="nom_maladie" required>
-    </label>
-    <label>Code CIM-10
-      <input type="text" name="code_cim10" maxlength="10">
-    </label>
-    <label>Durée d'incubation (jours)
-      <input type="number" name="duree_incubation_jours" min="1">
-    </label>
-    <button type="submit" class="bouton">Enregistrer</button>
-  </form>
+<div class="page-grille">
+
+  <div class="carte-formulaire">
+    <h3>Ajouter une maladie</h3>
+    <form method="post" action="/maladies">
+      <label>Nom de la maladie *
+        <input type="text" name="nom_maladie" required>
+      </label>
+      <label>Code CIM-10
+        <input type="text" name="code_cim10" maxlength="10">
+      </label>
+      <label>Durée d'incubation (jours)
+        <input type="number" name="duree_incubation_jours" min="1">
+      </label>
+      <button type="submit" class="bouton">Enregistrer</button>
+    </form>
+  </div>
+
+  <aside class="panneau">
+    <h3>Dernières maladies ajoutées</h3>
+    <ul class="liste-simple">
+      {% for m in recentes %}
+      <li>
+        <strong>{{ m.nom_maladie }}</strong>
+        <br>
+        <small class="tel">
+          {% if m.code_cim10 %}CIM-10 : {{ m.code_cim10 }}{% endif %}
+          {% if m.duree_incubation_jours %} · incubation {{ m.duree_incubation_jours }} j{% endif %}
+        </small>
+      </li>
+      {% else %}
+      <li>Aucune maladie enregistrée pour le moment.</li>
+      {% endfor %}
+    </ul>
+
+    <div class="astuce">
+      <strong>Remarque</strong><br>
+      Une maladie sans cas n'apparaît pas dans les statistiques. Elle apparaît dans le menu de saisie des cas dès son enregistrement.
+    </div>
+  </aside>
+
 </div>
 
-<h2>Maladies enregistrées</h2>
+<h2 class="titre-section" style="text-align:left; margin-top:30px;">Liste complète</h2>
 <table>
   <tr>
     <th>Nom</th>
@@ -43,4 +77,5 @@
   </tr>
   {% endfor %}
 </table>
+
 {% endblock %}

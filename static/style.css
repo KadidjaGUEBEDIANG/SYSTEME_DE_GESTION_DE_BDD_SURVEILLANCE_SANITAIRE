@@ -442,3 +442,33 @@ tr:nth-child(even) td { background: #f8fdfc; }
   color: var(--gris);
   font-size: 13px;
 }
+
+/* ----- Alignement : le panneau suit la hauteur du formulaire ----- */
+.page-grille {
+  align-items: stretch;
+}
+
+.panneau {
+  display: flex;
+  flex-direction: column;
+  max-height: none;
+  min-height: 320px;
+  overflow: hidden;
+}
+
+.panneau h3 {
+  flex-shrink: 0;
+}
+
+/* La liste prend l'espace restant et défile à l'intérieur */
+.panneau .liste-simple {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  margin-bottom: 12px;
+  padding-right: 6px;
+}
+
+.panneau .astuce {
+  flex-shrink: 0;
+}

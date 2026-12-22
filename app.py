@@ -69,9 +69,8 @@ def letalite():
 def maladies():
     erreur = None
 
-    # Si le formulaire a été envoyé (POST), on enregistre la maladie
     if request.method == "POST":
-        nom = request.form.get("nom_maladie", "").strip()
+        nom = " ".join(request.form.get("nom_maladie", "").split())
         code = request.form.get("code_cim10", "").strip() or None
         duree = request.form.get("duree_incubation_jours", "").strip() or None
 
@@ -88,11 +87,19 @@ def maladies():
             except pymysql.err.IntegrityError:
                 erreur = "Cette maladie existe déjà dans la base."
 
-    # Dans tous les cas, on affiche la liste à jour
     liste = query("SELECT * FROM maladie ORDER BY nom_maladie")
+    recentes = query("""
+        SELECT nom_maladie, code_cim10, duree_incubation_jours
+        FROM maladie
+        ORDER BY id_maladie DESC
+        LIMIT 10
+    """)
+
+    # Toutes les variables utilisées par le template sont transmises ici
     return render_template(
         "maladies.html",
         maladies=liste,
+        recentes=recentes,
         erreur=erreur,
         ok=request.args.get("ok"),
     )
@@ -396,7 +403,6 @@ def structures():
         if not (nom and type_structure and id_region):
             erreur = "Le nom, le type de structure et la région sont obligatoires."
         else:
-            # Comparaison sur le nom harmonisé, sans tenir compte de la casse
             existantes = query("SELECT nom_structure FROM structure_sante")
             deja = {normaliser_structure(s["nom_structure"]).lower() for s in existantes}
             if nom.lower() in deja:
@@ -409,7 +415,6 @@ def structures():
                 )
                 return redirect("/structures?ok=1")
 
-    # Seules les régions du Sénégal (code commençant par SN-)
     regions = query("""
         SELECT z.id_zone, z.nom_zone
         FROM zone_geo z
@@ -418,10 +423,19 @@ def structures():
         ORDER BY z.nom_zone
     """)
     liste = query("SELECT nom_structure, type_structure, adresse FROM structure_sante ORDER BY nom_structure")
+    recentes = query("""
+        SELECT nom_structure, type_structure, adresse
+        FROM structure_sante
+        ORDER BY id_structure DESC
+        LIMIT 10
+    """)
+
+    # Toutes les variables utilisées par le template sont transmises ici
     return render_template(
         "structures.html",
         regions=regions,
         structures=liste,
+        recentes=recentes,
         erreur=erreur,
         ok=request.args.get("ok"),
     )
