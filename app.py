@@ -202,6 +202,7 @@ def nouveau_cas():
         regions=regions,
         communes_par_region=communes_par_region,
         structures=structures,
+        cas_recents=cas_recents,
         erreur=erreur,
         ok=request.args.get("ok"),
     )
@@ -220,7 +221,6 @@ def tests():
         if not all([id_cas, type_test, date_prelevement, id_structure]):
             erreur = "Le cas, le type de test, la date de prélèvement et le laboratoire sont obligatoires."
         elif date_resultat and date_resultat < date_prelevement:
-            # Règle du schéma : le résultat ne peut pas précéder le prélèvement
             erreur = "La date du résultat ne peut pas être antérieure à la date de prélèvement."
         elif resultat and not date_resultat:
             erreur = "Un résultat rendu doit avoir une date de résultat."
@@ -250,8 +250,10 @@ def tests():
         JOIN cas c ON c.id_cas = t.id_cas
         JOIN patient p ON p.id_patient = c.id_patient
         ORDER BY t.id_test DESC
-        LIMIT 50
+        LIMIT 10
     """)
+
+    # Toutes les variables utilisées par le template sont transmises ici
     return render_template(
         "tests.html",
         cas=cas,
