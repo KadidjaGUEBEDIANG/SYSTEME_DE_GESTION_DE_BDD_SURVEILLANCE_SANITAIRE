@@ -186,7 +186,15 @@ def nouveau_cas():
                 communes_par_region.setdefault(r, []).append({"id": z["id_zone"], "nom": z["nom_zone"]})
     for liste in communes_par_region.values():
         liste.sort(key=lambda c: c["nom"])
-
+        cas_recents = query("""
+        SELECT c.id_cas, p.code_patient, m.nom_maladie, c.classification, c.date_notification
+        FROM cas c
+        JOIN patient p ON p.id_patient = c.id_patient
+        JOIN maladie m ON m.id_maladie = c.id_maladie
+        ORDER BY c.id_cas DESC
+        LIMIT 10
+    """)
+        
     return render_template(
         "nouveau_cas.html",
         patients=patients,
