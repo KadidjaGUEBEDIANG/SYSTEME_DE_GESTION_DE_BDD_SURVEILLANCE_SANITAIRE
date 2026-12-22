@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block titre %}Inscription{% endblock %}
+{% block contenu %}
+
+<div class="page-entete">
+  <img src="{{ url_for('static', filename='icones/ambulance.png') }}" alt="">
+  <div>
+    <h1>Créer un compte structure</h1>
+    <p>Après inscription, un administrateur doit valider votre compte avant la première connexion.</p>
+  </div>
+</div>
+
+{% if ok %}
+<p class="message succes">Votre demande a été enregistrée. Un administrateur doit maintenant valider votre compte.</p>
+{% endif %}
+{% if erreur %}
+<p class="message erreur">{{ erreur }}</p>
+{% endif %}
+
+<div class="carte-formulaire">
+  <form method="post" action="/inscription">
+    <label>Nom de la structure *
+      <select name="id_structure" required>
+        <option value="">-- Choisir votre structure --</option>
+        {% for s in structures %}
+        <option value="{{ s.id_structure }}">{{ s.nom_structure }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Nom du responsable (affiché dans la plateforme) *
+      <input type="text" name="nom_affiche" required>
+    </label>
+    <label>Identifiant de connexion *
+      <input type="text" name="login" required>
+    </label>
+    <label>Mot de passe * (8 caractères minimum)
+      <input type="password" name="mot_de_passe" required minlength="8">
+    </label>
+    <button type="submit" class="bouton">Envoyer la demande</button>
+  </form>
+  <p class="note"><a href="/connexion">Revenir à la connexion</a></p>
+</div>
+
+{% endblock %}

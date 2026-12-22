@@ -1,9 +1,12 @@
-from flask import Flask, render_template, request, redirect
+from flask import Flask, render_template, request, redirect, session
 import pymysql
 from db import query, execute
 from outils import normaliser_nom, normaliser_prenom, normaliser_structure
+import os
+from werkzeug.security import check_password_hash
 
 app = Flask(__name__)
+app.secret_key = os.getenv("SECRET_KEY", "cle-de-test-a-remplacer")
 
 @app.route("/")
 def accueil():
@@ -439,6 +442,124 @@ def structures():
         erreur=erreur,
         ok=request.args.get("ok"),
     )
+@app.before_request
+def verifier_connexion():
+    """Toutes les pages exigent une connexion, sauf la page de connexion et les fichiers statiques."""
+    if request.endpoint in (None, "connexion", "inscription", "static"):        return None
+    if "id_utilisateur" not in session:
+        return redirect("/connexion")
+
+
+@app.route("/connexion", methods=["GET", "POST"])
+def connexion():
+    erreur = None
+
+    if request.method == "POST":
+        login = request.form.get("login", "").strip().lower()
+        mot_de_passe = request.form.get("mot_de_passe", "")
+
+        rows = query("SELECT * FROM utilisateur WHERE login = %s", (login,))
+        if not rows or not check_password_hash(rows[0]["mot_de_passe"], mot_de_passe):
+            erreur = "Identifiant ou mot de passe incorrect."
+        elif not rows[0]["actif"]:
+            erreur = "Votre compte est en attente de validation par l'administrateur."
+        else:
+            u = rows[0]
+            session.clear()
+            session["id_utilisateur"] = u["id_utilisateur"]
+            session["nom_affiche"] = u["nom_affiche"]
+            session["role"] = u["role"]
+            session["id_structure"] = u["id_structure"]
+            return redirect("/")
+
+    return render_template("connexion.html", erreur=erreur)
+
+
+@app.route("/deconnexion")
+def deconnexion():
+    session.clear()
+    return redirect("/connexion")
+def est_admin():
+    return session.get("role") == "ADMIN"
+
+
+@app.route("/inscription", methods=["GET", "POST"])
+def inscription():
+    erreur = None
+
+    if request.method == "POST":
+        login = request.form.get("login", "").strip().lower()
+        mot_de_passe = request.form.get("mot_de_passe", "")
+        nom = " ".join(request.form.get("nom_affiche", "").split())
+        id_structure = request.form.get("id_structure", "").strip()
+
+        if not all([login, mot_de_passe, nom, id_structure]):
+            erreur = "Tous les champs sont obligatoires."
+        elif len(mot_de_passe) < 8:
+            erreur = "Le mot de passe doit contenir au moins 8 caractères."
+        elif query("SELECT 1 FROM utilisateur WHERE login = %s", (login,)):
+            erreur = "Cet identifiant est déjà utilisé."
+        else:
+            execute(
+                "INSERT INTO utilisateur (login, mot_de_passe, nom_affiche, role, id_structure, actif) "
+                "VALUES (%s, %s, %s, 'STRUCTURE', %s, 0)",
+                (login, generate_password_hash(mot_de_passe), nom, id_structure),
+            )
+            return redirect("/inscription?ok=1")
+
+    structures = query("SELECT id_structure, nom_structure FROM structure_sante ORDER BY nom_structure")
+    return render_template("inscription.html", structures=structures, erreur=erreur, ok=request.args.get("ok"))
+
+
+@app.route("/admin/comptes")
+def admin_comptes():
+    if not est_admin():
+        return redirect("/")
+
+    en_attente = query("""
+        SELECT u.id_utilisateur, u.login, u.nom_affiche, s.nom_structure
+        FROM utilisateur u
+        LEFT JOIN structure_sante s ON s.id_structure = u.id_structure
+        WHERE u.actif = 0
+        ORDER BY u.id_utilisateur
+    """)
+    comptes = query("""
+        SELECT u.id_utilisateur, u.login, u.nom_affiche, u.role, u.actif, s.nom_structure
+        FROM utilisateur u
+        LEFT JOIN structure_sante s ON s.id_structure = u.id_structure
+        ORDER BY u.role, u.login
+    """)
+    return render_template(
+        "admin_comptes.html",
+        en_attente=en_attente,
+        comptes=comptes,
+        erreur=request.args.get("erreur"),
+        ok=request.args.get("ok"),
+    )
+
+
+@app.route("/admin/action", methods=["POST"])
+def admin_action():
+    if not est_admin():
+        return redirect("/")
+
+    id_utilisateur = request.form.get("id_utilisateur", "")
+    action = request.form.get("action", "")
+
+    # Protection : un administrateur ne peut pas se désactiver ni retirer son propre rôle
+    if str(session["id_utilisateur"]) == id_utilisateur and action in ("desactiver", "retirer_admin"):
+        return redirect("/admin/comptes?erreur=1")
+
+    if action == "valider":
+        execute("UPDATE utilisateur SET actif = 1 WHERE id_utilisateur = %s", (id_utilisateur,))
+    elif action == "desactiver":
+        execute("UPDATE utilisateur SET actif = 0 WHERE id_utilisateur = %s", (id_utilisateur,))
+    elif action == "promouvoir":
+        execute("UPDATE utilisateur SET role = 'ADMIN' WHERE id_utilisateur = %s", (id_utilisateur,))
+    elif action == "retirer_admin":
+        execute("UPDATE utilisateur SET role = 'STRUCTURE' WHERE id_utilisateur = %s", (id_utilisateur,))
+
+    return redirect("/admin/comptes?ok=1")
 
 if __name__ == "__main__":
     app.run(debug=True)

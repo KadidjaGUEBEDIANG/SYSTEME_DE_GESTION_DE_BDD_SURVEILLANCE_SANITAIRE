@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block titre %}Connexion{% endblock %}
+{% block contenu %}
+
+<div class="page-entete">
+  <img src="{{ url_for('static', filename='icones/stethoscope.png') }}" alt="">
+  <div>
+    <h1>Connexion</h1>
+    <p>Accédez à la plateforme avec votre identifiant.</p>
+  </div>
+</div>
+
+{% if erreur %}
+<p class="message erreur">{{ erreur }}</p>
+{% endif %}
+
+<div class="carte-formulaire">
+  <form method="post" action="/connexion">
+    <label>Identifiant *
+      <input type="text" name="login" required autofocus>
+    </label>
+    <label>Mot de passe *
+      <input type="password" name="mot_de_passe" required>
+    </label>
+    <button type="submit" class="bouton">Se connecter</button>
+  </form>
+</div>
+
+{% endblock %}

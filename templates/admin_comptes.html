@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block titre %}Gestion des comptes{% endblock %}
+{% block contenu %}
+
+<div class="page-entete">
+  <img src="{{ url_for('static', filename='icones/stethoscope.png') }}" alt="">
+  <div>
+    <h1>Gestion des comptes</h1>
+    <p>Validez les comptes des structures et gérez les administrateurs.</p>
+  </div>
+</div>
+
+{% if ok %}
+<p class="message succes">Modification enregistrée.</p>
+{% endif %}
+{% if erreur %}
+<p class="message erreur">Vous ne pouvez pas désactiver ni retirer vos propres droits d'administrateur.</p>
+{% endif %}
+
+<h2>Comptes en attente de validation</h2>
+<table>
+  <tr>
+    <th>Identifiant</th>
+    <th>Responsable</th>
+    <th>Structure</th>
+    <th>Action</th>
+  </tr>
+  {% for u in en_attente %}
+  <tr>
+    <td>{{ u.login }}</td>
+    <td>{{ u.nom_affiche }}</td>
+    <td>{{ u.nom_structure or '' }}</td>
+    <td>
+      <form method="post" action="/admin/action" style="display:inline">
+        <input type="hidden" name="id_utilisateur" value="{{ u.id_utilisateur }}">
+        <button name="action" value="valider" class="bouton">Valider</button>
+      </form>
+    </td>
+  </tr>
+  {% else %}
+  <tr><td colspan="4">Aucun compte en attente.</td></tr>
+  {% endfor %}
+</table>
+
+<h2>Tous les comptes</h2>
+<table>
+  <tr>
+    <th>Identifiant</th>
+    <th>Responsable</th>
+    <th>Structure</th>
+    <th>Rôle</th>
+    <th>Statut</th>
+    <th>Actions</th>
+  </tr>
+  {% for u in comptes %}
+  <tr>
+    <td>{{ u.login }}</td>
+    <td>{{ u.nom_affiche }}</td>
+    <td>{{ u.nom_structure or '—' }}</td>
+    <td>{{ u.role }}</td>
+    <td>{{ 'Actif' if u.actif else 'En attente' }}</td>
+    <td>
+      <form method="post" action="/admin/action" style="display:inline">
+        <input type="hidden" name="id_utilisateur" value="{{ u.id_utilisateur }}">
+        {% if u.actif %}
+          <button name="action" value="desactiver" class="bouton bouton-secondaire">Désactiver</button>
+        {% else %}
+          <button name="action" value="valider" class="bouton">Activer</button>
+        {% endif %}
+        {% if u.role == 'ADMIN' %}
+          <button name="action" value="retirer_admin" class="bouton bouton-secondaire">Retirer admin</button>
+        {% else %}
+          <button name="action" value="promouvoir" class="bouton bouton-secondaire">Rendre admin</button>
+        {% endif %}
+      </form>
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+
+{% endblock %}

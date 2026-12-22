@@ -28,6 +28,15 @@
       <a href="/maladies">Maladies</a>
       <a href="/stats">Effectifs</a>
       <a href="/indicateurs">Indicateurs</a>
+      {% if session.id_utilisateur %}
+      <a href="/deconnexion">Déconnexion ({{ session.nom_affiche }})</a>
+      {% endif %}
+            {% if session.role == 'ADMIN' %}
+      <a href="/admin/comptes">Comptes</a>
+      {% endif %}
+      {% if not session.id_utilisateur %}
+      <a href="/inscription">Inscription</a>
+      {% endif %}
     </nav>
   </header>
 
