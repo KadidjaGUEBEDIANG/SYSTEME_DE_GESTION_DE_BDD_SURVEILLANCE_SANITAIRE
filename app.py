@@ -119,7 +119,7 @@ def patients():
             )
             return redirect("/patients?ok=1")
 
-    liste = query("SELECT * FROM patient ORDER BY id_patient DESC LIMIT 50")
+    liste = query("SELECT * FROM patient ORDER BY id_patient DESC LIMIT 10")
     return render_template(
         "patients.html",
         patients=liste,
