@@ -1,44 +1,71 @@
 {% extends "base.html" %}
-{% block titre %}Inscription{% endblock %}
+{% block titre %}Créer un compte structure{% endblock %}
 {% block contenu %}
 
 <div class="page-entete">
   <img src="{{ url_for('static', filename='icones/ambulance.png') }}" alt="">
   <div>
-    <h1>Créer un compte structure</h1>
-    <p>Après inscription, un administrateur doit valider votre compte avant la première connexion.</p>
+    <h1>Créer le compte de ma structure</h1>
+    <p>Renseignez votre structure et vos identifiants. Votre demande sera validée par un administrateur.</p>
   </div>
 </div>
 
 {% if ok %}
-<p class="message succes">Votre demande a été enregistrée. Un administrateur doit maintenant valider votre compte.</p>
+<p class="message succes">Votre demande a bien été envoyée. Un administrateur va valider votre compte ; vous pourrez ensuite vous connecter.</p>
 {% endif %}
 {% if erreur %}
 <p class="message erreur">{{ erreur }}</p>
 {% endif %}
 
 <div class="carte-formulaire">
+  <h3>Votre structure</h3>
   <form method="post" action="/inscription">
     <label>Nom de la structure *
-      <select name="id_structure" required>
-        <option value="">-- Choisir votre structure --</option>
-        {% for s in structures %}
-        <option value="{{ s.id_structure }}">{{ s.nom_structure }}</option>
+      <input type="text" name="nom_structure" required>
+    </label>
+    <label>Type de structure *
+      <select name="type_structure" required>
+        <option value="">-- Choisir --</option>
+        <option value="HOPITAL">Hôpital</option>
+        <option value="CENTRE_SANTE">Centre de santé</option>
+        <option value="POSTE_SANTE">Poste de santé</option>
+        <option value="LABORATOIRE">Laboratoire</option>
+      </select>
+    </label>
+    <label>Région *
+      <select name="id_region" required>
+        <option value="">-- Choisir une région --</option>
+        {% for r in regions %}
+        <option value="{{ r.id_zone }}">{{ r.nom_zone }}</option>
         {% endfor %}
       </select>
     </label>
-    <label>Nom du responsable (affiché dans la plateforme) *
-      <input type="text" name="nom_affiche" required>
+    <label>Adresse de la structure
+      <input type="text" name="adresse" maxlength="150">
     </label>
+    <label>E-mail de la structure *
+      <input type="email" name="email" required>
+    </label>
+
+    <h3>Le responsable</h3>
+    <label>Nom du responsable *
+      <input type="text" name="nom_responsable" required>
+    </label>
+    <label>Numéro de téléphone du responsable *
+      <input type="tel" name="telephone" maxlength="20" required>
+    </label>
+
+    <h3>Vos identifiants</h3>
     <label>Identifiant de connexion *
       <input type="text" name="login" required>
     </label>
     <label>Mot de passe * (8 caractères minimum)
       <input type="password" name="mot_de_passe" required minlength="8">
     </label>
-    <button type="submit" class="bouton">Envoyer la demande</button>
+
+    <button type="submit" class="bouton">Envoyer la demande de compte</button>
   </form>
-  <p class="note"><a href="/connexion">Revenir à la connexion</a></p>
+  <p class="note">Vous avez déjà un compte ? <a href="/connexion">Se connecter</a></p>
 </div>
 
 {% endblock %}

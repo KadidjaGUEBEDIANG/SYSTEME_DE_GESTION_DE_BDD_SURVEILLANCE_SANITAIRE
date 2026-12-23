@@ -472,3 +472,23 @@ tr:nth-child(even) td { background: #f8fdfc; }
 .panneau .astuce {
   flex-shrink: 0;
 }
+
+/* ----- Page d'entrée : deux choix côte à côte ----- */
+.choix-entree {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  margin-top: 30px;
+}
+
+.carte-choix {
+  text-align: left;
+}
+
+.carte-choix .bouton {
+  margin-top: 14px;
+}
+
+@media (max-width: 700px) {
+  .choix-entree { grid-template-columns: 1fr; }
+}

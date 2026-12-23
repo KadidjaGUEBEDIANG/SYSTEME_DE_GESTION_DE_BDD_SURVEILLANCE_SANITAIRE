@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block titre %}Mot de passe oublié{% endblock %}
+{% block contenu %}
+
+<div class="page-entete">
+  <img src="{{ url_for('static', filename='icones/stethoscope.png') }}" alt="">
+  <div>
+    <h1>Mot de passe oublié</h1>
+    <p>Saisissez l'adresse e-mail de votre compte. Vous recevrez un lien pour choisir un nouveau mot de passe.</p>
+  </div>
+</div>
+
+{% if message %}
+<p class="message succes">{{ message }}</p>
+{% endif %}
+
+<div class="carte-formulaire">
+  <form method="post" action="/mot-de-passe-oublie">
+    <label>Adresse e-mail du compte *
+      <input type="email" name="email" required autofocus>
+    </label>
+    <button type="submit" class="bouton">Envoyer le lien</button>
+  </form>
+  <p class="note"><a href="/connexion">Retour à la connexion</a></p>
+</div>
+
+{% endblock %}

@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block titre %}Nouveau mot de passe{% endblock %}
+{% block contenu %}
+
+<div class="page-entete">
+  <img src="{{ url_for('static', filename='icones/stethoscope.png') }}" alt="">
+  <div>
+    <h1>Nouveau mot de passe</h1>
+  </div>
+</div>
+
+{% if invalide %}
+<p class="message erreur">Ce lien est invalide ou a expiré. Faites une nouvelle demande.</p>
+<p class="note"><a href="/mot-de-passe-oublie">Refaire une demande</a></p>
+{% else %}
+{% if erreur %}
+<p class="message erreur">{{ erreur }}</p>
+{% endif %}
+<div class="carte-formulaire">
+  <form method="post">
+    <label>Nouveau mot de passe * (8 caractères minimum)
+      <input type="password" name="mot_de_passe" required minlength="8" autofocus>
+    </label>
+    <button type="submit" class="bouton">Enregistrer</button>
+  </form>
+</div>
+{% endif %}
+
+{% endblock %}

@@ -3,13 +3,19 @@ import pymysql
 from db import query, execute
 from outils import normaliser_nom, normaliser_prenom, normaliser_structure
 import os
-from werkzeug.security import check_password_hash
+from werkzeug.security import check_password_hash, generate_password_hash
+import hashlib
+import secrets
+from db import query, execute, get_connection
+from courriel import envoyer_courriel
 
 app = Flask(__name__)
 app.secret_key = os.getenv("SECRET_KEY", "cle-de-test-a-remplacer")
 
 @app.route("/")
 def accueil():
+    if "id_utilisateur" not in session:
+        return render_template("entree.html")
     return render_template("accueil.html")
 
 @app.route("/cas")
@@ -444,11 +450,12 @@ def structures():
     )
 @app.before_request
 def verifier_connexion():
-    """Toutes les pages exigent une connexion, sauf la page de connexion et les fichiers statiques."""
-    if request.endpoint in (None, "connexion", "inscription", "static"):        return None
+    """Seules les pages d'entrée sont publiques ; le reste exige une connexion."""
+    publiques = ("accueil", "connexion", "inscription", "mot_de_passe_oublie", "reinitialiser", "static")
+    if request.endpoint is None or request.endpoint in publiques:
+        return None
     if "id_utilisateur" not in session:
         return redirect("/connexion")
-
 
 @app.route("/connexion", methods=["GET", "POST"])
 def connexion():
@@ -457,12 +464,15 @@ def connexion():
     if request.method == "POST":
         login = request.form.get("login", "").strip().lower()
         mot_de_passe = request.form.get("mot_de_passe", "")
+        role_choisi = request.form.get("role_choisi", "STRUCTURE")
 
         rows = query("SELECT * FROM utilisateur WHERE login = %s", (login,))
         if not rows or not check_password_hash(rows[0]["mot_de_passe"], mot_de_passe):
             erreur = "Identifiant ou mot de passe incorrect."
         elif not rows[0]["actif"]:
             erreur = "Votre compte est en attente de validation par l'administrateur."
+        elif rows[0]["role"] != role_choisi:
+            erreur = "Ce compte ne correspond pas au type d'accès choisi."
         else:
             u = rows[0]
             session.clear()
@@ -472,7 +482,7 @@ def connexion():
             session["id_structure"] = u["id_structure"]
             return redirect("/")
 
-    return render_template("connexion.html", erreur=erreur)
+    return render_template("connexion.html", erreur=erreur, ok=request.args.get("ok"))
 
 
 @app.route("/deconnexion")
@@ -488,28 +498,71 @@ def inscription():
     erreur = None
 
     if request.method == "POST":
+        nom_structure = normaliser_structure(request.form.get("nom_structure", ""))
+        type_structure = request.form.get("type_structure", "").strip()
+        id_region = request.form.get("id_region", "").strip()
+        adresse = " ".join(request.form.get("adresse", "").split()) or None
+        nom_responsable = " ".join(request.form.get("nom_responsable", "").split())
+        telephone = request.form.get("telephone", "").strip()
+        email = request.form.get("email", "").strip().lower()
         login = request.form.get("login", "").strip().lower()
         mot_de_passe = request.form.get("mot_de_passe", "")
-        nom = " ".join(request.form.get("nom_affiche", "").split())
-        id_structure = request.form.get("id_structure", "").strip()
 
-        if not all([login, mot_de_passe, nom, id_structure]):
-            erreur = "Tous les champs sont obligatoires."
+        if not all([nom_structure, type_structure, id_region, nom_responsable,
+                    telephone, email, login, mot_de_passe]):
+            erreur = "Tous les champs marqués * sont obligatoires."
+        elif "@" not in email:
+            erreur = "Adresse e-mail invalide."
         elif len(mot_de_passe) < 8:
             erreur = "Le mot de passe doit contenir au moins 8 caractères."
         elif query("SELECT 1 FROM utilisateur WHERE login = %s", (login,)):
             erreur = "Cet identifiant est déjà utilisé."
+        elif query("SELECT 1 FROM utilisateur WHERE email = %s", (email,)):
+            erreur = "Cette adresse e-mail est déjà utilisée."
         else:
-            execute(
-                "INSERT INTO utilisateur (login, mot_de_passe, nom_affiche, role, id_structure, actif) "
-                "VALUES (%s, %s, %s, 'STRUCTURE', %s, 0)",
-                (login, generate_password_hash(mot_de_passe), nom, id_structure),
+            # Si la structure existe déjà dans la base sans compte, on la rattache.
+            existante = next(
+                (s for s in query("SELECT id_structure, nom_structure FROM structure_sante")
+                 if normaliser_structure(s["nom_structure"]).lower() == nom_structure.lower()),
+                None,
             )
-            return redirect("/inscription?ok=1")
+            if existante and query("SELECT 1 FROM utilisateur WHERE id_structure = %s",
+                                   (existante["id_structure"],)):
+                erreur = "Cette structure a déjà un compte. Connectez-vous avec son identifiant."
+            else:
+                conn = get_connection()
+                try:
+                    with conn.cursor() as cur:
+                        if existante:
+                            id_structure = existante["id_structure"]
+                        else:
+                            cur.execute(
+                                "INSERT INTO structure_sante (nom_structure, type_structure, adresse, id_zone) "
+                                "VALUES (%s, %s, %s, %s)",
+                                (nom_structure, type_structure, adresse, id_region),
+                            )
+                            id_structure = cur.lastrowid
+                        cur.execute(
+                            "INSERT INTO utilisateur (login, mot_de_passe, nom_affiche, role, id_structure, "
+                            "actif, email, telephone_responsable) "
+                            "VALUES (%s, %s, %s, 'STRUCTURE', %s, 0, %s, %s)",
+                            (login, generate_password_hash(mot_de_passe), nom_responsable,
+                             id_structure, email, telephone),
+                        )
+                    conn.commit()
+                finally:
+                    conn.close()
+                return redirect("/inscription?ok=1")
 
-    structures = query("SELECT id_structure, nom_structure FROM structure_sante ORDER BY nom_structure")
-    return render_template("inscription.html", structures=structures, erreur=erreur, ok=request.args.get("ok"))
-
+    regions = query("""
+      
+        SELECT z.id_zone, z.nom_zone
+        FROM zone_geo z
+        JOIN niveau_geo n ON n.id_niveau = z.id_niveau AND n.rang = 1
+        WHERE LEFT(z.code_zone, 3) = 'SN-'
+        ORDER BY z.nom_zone
+    """)
+    return render_template("inscription.html", regions=regions, erreur=erreur, ok=request.args.get("ok"))
 
 @app.route("/admin/comptes")
 def admin_comptes():
@@ -560,6 +613,59 @@ def admin_action():
         execute("UPDATE utilisateur SET role = 'STRUCTURE' WHERE id_utilisateur = %s", (id_utilisateur,))
 
     return redirect("/admin/comptes?ok=1")
+@app.route("/mot-de-passe-oublie", methods=["GET", "POST"])
+def mot_de_passe_oublie():
+    message = None
+
+    if request.method == "POST":
+        email = request.form.get("email", "").strip().lower()
+        rows = query("SELECT id_utilisateur FROM utilisateur WHERE email = %s AND actif = 1", (email,))
+        if rows:
+            jeton = secrets.token_urlsafe(32)
+            empreinte = hashlib.sha256(jeton.encode()).hexdigest()
+            execute(
+                "UPDATE utilisateur SET reset_token_hash = %s, "
+                "reset_expire = DATE_ADD(NOW(), INTERVAL 1 HOUR) WHERE id_utilisateur = %s",
+                (empreinte, rows[0]["id_utilisateur"]),
+            )
+            lien = request.host_url.rstrip("/") + "/reinitialiser/" + jeton
+            envoyer_courriel(
+                email,
+                "Réinitialisation de votre mot de passe",
+                f"Bonjour,\n\nPour choisir un nouveau mot de passe, ouvrez ce lien (valable 1 heure) :\n"
+                f"{lien}\n\nSi vous n'êtes pas à l'origine de cette demande, ignorez ce message.",
+            )
+        # Même message dans tous les cas, pour ne pas révéler quelles adresses ont un compte
+        message = "Si cette adresse est associée à un compte, un lien de réinitialisation vient d'être envoyé."
+
+    return render_template("mot_de_passe_oublie.html", message=message)
+
+
+@app.route("/reinitialiser/<jeton>", methods=["GET", "POST"])
+def reinitialiser(jeton):
+    empreinte = hashlib.sha256(jeton.encode()).hexdigest()
+    rows = query(
+        "SELECT id_utilisateur FROM utilisateur WHERE reset_token_hash = %s AND reset_expire > NOW()",
+        (empreinte,),
+    )
+    if not rows:
+        return render_template("reinitialiser.html", invalide=True, erreur=None)
+
+    erreur = None
+    if request.method == "POST":
+        nouveau = request.form.get("mot_de_passe", "")
+        if len(nouveau) < 8:
+            erreur = "Le mot de passe doit contenir au moins 8 caractères."
+        else:
+            execute(
+                "UPDATE utilisateur SET mot_de_passe = %s, reset_token_hash = NULL, reset_expire = NULL "
+                "WHERE id_utilisateur = %s",
+                (generate_password_hash(nouveau), rows[0]["id_utilisateur"]),
+            )
+            return redirect("/connexion?ok=1")
+
+    return render_template("reinitialiser.html", invalide=False, erreur=erreur)
+
 
 if __name__ == "__main__":
     app.run(debug=True)

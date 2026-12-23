@@ -13,10 +13,9 @@
       <span>Surveillance <b>sanitaire</b></span>
     </a>
 
-    <!-- Bouton ☰ pour afficher le menu sur téléphone -->
+    {% if session.id_utilisateur %}
     <input type="checkbox" id="menu-toggle" class="menu-toggle">
     <label for="menu-toggle" class="menu-bouton" aria-label="Ouvrir le menu">☰</label>
-
     <nav class="menu">
       <a href="/">Accueil</a>
       <a href="/cas">Cas notifiés</a>
@@ -28,16 +27,12 @@
       <a href="/maladies">Maladies</a>
       <a href="/stats">Effectifs</a>
       <a href="/indicateurs">Indicateurs</a>
-      {% if session.id_utilisateur %}
-      <a href="/deconnexion">Déconnexion ({{ session.nom_affiche }})</a>
-      {% endif %}
-            {% if session.role == 'ADMIN' %}
+      {% if session.role == 'ADMIN' %}
       <a href="/admin/comptes">Comptes</a>
       {% endif %}
-      {% if not session.id_utilisateur %}
-      <a href="/inscription">Inscription</a>
-      {% endif %}
+      <a href="/deconnexion">Déconnexion ({{ session.nom_affiche }})</a>
     </nav>
+    {% endif %}
   </header>
 
   <main class="contenu">
@@ -45,7 +40,7 @@
   </main>
 
   <footer class="pied">
-    Plateforme de surveillance sanitaire 
+    Plateforme de surveillance sanitaire · Projet de base de données (données fictives)
   </footer>
 </body>
 </html>

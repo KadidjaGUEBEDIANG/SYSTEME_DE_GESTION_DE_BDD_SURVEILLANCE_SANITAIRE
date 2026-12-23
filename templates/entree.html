@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block titre %}Bienvenue{% endblock %}
+{% block contenu %}
+
+<section class="hero">
+  <div class="hero-texte">
+    <h1>Bienvenue sur la <span>plateforme de surveillance</span></h1>
+    <p>Notifiez les cas de maladies à déclaration obligatoire et suivez leur évolution.
+       Choisissez ce qui vous correspond.</p>
+  </div>
+  <img class="hero-image" src="{{ url_for('static', filename='images/hero_accueil.png') }}" alt="">
+</section>
+
+<div class="choix-entree">
+  <a class="carte carte-choix" href="/connexion">
+    <img class="icone" src="{{ url_for('static', filename='icones/stethoscope.png') }}" alt="">
+    <h3>J'ai déjà un compte</h3>
+    <p>Je me connecte avec mon identifiant et mon mot de passe.</p>
+    <span class="bouton">Se connecter</span>
+  </a>
+  <a class="carte carte-choix" href="/inscription">
+    <img class="icone" src="{{ url_for('static', filename='icones/ambulance.png') }}" alt="">
+    <h3>Ma structure n'a pas de compte</h3>
+    <p>J'enregistre ma structure et je demande la création de mon compte.</p>
+    <span class="bouton bouton-secondaire">Créer un compte</span>
+  </a>
+</div>
+
+{% endblock %}
