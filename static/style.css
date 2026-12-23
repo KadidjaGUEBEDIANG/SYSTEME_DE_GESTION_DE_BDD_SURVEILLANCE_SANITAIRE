@@ -492,3 +492,29 @@ tr:nth-child(even) td { background: #f8fdfc; }
 @media (max-width: 700px) {
   .choix-entree { grid-template-columns: 1fr; }
 }
+
+/* ----- Boutons compacts (page Comptes) ----- */
+.bouton-petit {
+  padding: 6px 14px;
+  font-size: 13px;
+  box-shadow: none;
+}
+
+.actions-comptes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+/* ----- Bouton Déconnexion en rouge ----- */
+.menu a.deconnexion {
+  background: #d93025;
+  color: #fff;
+  font-weight: 600;
+}
+
+.menu a.deconnexion:hover {
+  background: #b3261e;
+  color: #fff;
+}

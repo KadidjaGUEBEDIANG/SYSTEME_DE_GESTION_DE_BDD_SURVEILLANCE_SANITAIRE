@@ -31,9 +31,9 @@
     <td>{{ u.nom_affiche }}</td>
     <td>{{ u.nom_structure or '' }}</td>
     <td>
-      <form method="post" action="/admin/action" style="display:inline">
+      <form method="post" action="/admin/action">
         <input type="hidden" name="id_utilisateur" value="{{ u.id_utilisateur }}">
-        <button name="action" value="valider" class="bouton">Valider</button>
+        <button name="action" value="valider" class="bouton bouton-petit">Valider</button>
       </form>
     </td>
   </tr>
@@ -60,17 +60,17 @@
     <td>{{ u.role }}</td>
     <td>{{ 'Actif' if u.actif else 'En attente' }}</td>
     <td>
-      <form method="post" action="/admin/action" style="display:inline">
+      <form method="post" action="/admin/action" class="actions-comptes">
         <input type="hidden" name="id_utilisateur" value="{{ u.id_utilisateur }}">
         {% if u.actif %}
-          <button name="action" value="desactiver" class="bouton bouton-secondaire">Désactiver</button>
+          <button name="action" value="desactiver" class="bouton bouton-petit bouton-secondaire">Désactiver</button>
         {% else %}
-          <button name="action" value="valider" class="bouton">Activer</button>
+          <button name="action" value="valider" class="bouton bouton-petit">Activer</button>
         {% endif %}
         {% if u.role == 'ADMIN' %}
-          <button name="action" value="retirer_admin" class="bouton bouton-secondaire">Retirer admin</button>
+          <button name="action" value="retirer_admin" class="bouton bouton-petit bouton-secondaire">Retirer admin</button>
         {% else %}
-          <button name="action" value="promouvoir" class="bouton bouton-secondaire">Rendre admin</button>
+          <button name="action" value="promouvoir" class="bouton bouton-petit bouton-secondaire">Rendre admin</button>
         {% endif %}
       </form>
     </td>
