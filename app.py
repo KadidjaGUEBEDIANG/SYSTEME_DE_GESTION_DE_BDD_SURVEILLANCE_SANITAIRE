@@ -8,7 +8,8 @@ import hashlib
 import secrets
 from db import query, execute, get_connection
 from courriel import envoyer_courriel
-from acces import est_admin, id_structure_session, admin_requis, filtre_cas, filtre_patients, cas_autorise
+from acces import (est_admin, id_structure_session, admin_requis, filtre_cas, filtre_patients,
+                   cas_autorise, perimetre_stats, contexte_perimetre)
 
 app = Flask(__name__)
 app.secret_key = os.getenv("SECRET_KEY", "cle-de-test-a-remplacer")
@@ -37,28 +38,32 @@ def liste_cas():
 
 @app.route("/stats")
 def stats():
-    effectifs = query("""
+    cond, params = perimetre_stats("c")
+    effectifs = query(f"""
         SELECT m.nom_maladie, c.classification, COUNT(*) AS nb_cas
         FROM cas c
         JOIN maladie m ON m.id_maladie = c.id_maladie
+        WHERE {cond}
         GROUP BY m.nom_maladie, c.classification
         ORDER BY m.nom_maladie, FIELD(c.classification, 'CONFIRME', 'PROBABLE', 'SUSPECT')
-    """)
-    return render_template("stats.html", effectifs=effectifs)
+    """, params)
+    return render_template("stats.html", effectifs=effectifs, **contexte_perimetre())
+
 
 @app.route("/courbe")
 def courbe():
-    semaines = query("""
-        SELECT YEARWEEK(c.date_debut_symptomes, 3) AS semaine_iso,
-               COUNT(*) AS nb_cas
+    cond, params = perimetre_stats("c")
+    semaines = query(f"""
+        SELECT YEARWEEK(c.date_debut_symptomes, 3) AS semaine_iso, COUNT(*) AS nb_cas
         FROM cas c
         JOIN maladie m ON m.id_maladie = c.id_maladie
         WHERE m.nom_maladie = 'Dengue'
           AND c.classification IN ('CONFIRME', 'PROBABLE')
+          AND {cond}
         GROUP BY YEARWEEK(c.date_debut_symptomes, 3)
         ORDER BY semaine_iso
-    """)
-    return render_template("courbe.html", semaines=semaines)
+    """, params)
+    return render_template("courbe.html", semaines=semaines, **contexte_perimetre())
 
 @app.route("/letalite")
 def letalite():
@@ -78,7 +83,6 @@ def letalite():
     return render_template("letalite.html", lignes=lignes)
 
 @app.route("/maladies", methods=["GET", "POST"])
-@admin_requis
 def maladies():
     erreur = None
 
@@ -360,19 +364,19 @@ def indicateurs():
 
     maladies = query("SELECT id_maladie, nom_maladie FROM maladie ORDER BY nom_maladie")
     if not maladies:
-        return render_template("indicateurs.html", maladies=[], choix=None, total=0)
+        return render_template("indicateurs.html", maladies=[], choix=None, total=0, **contexte_perimetre())
 
-    # Maladie choisie dans la liste déroulante (par défaut, la première)
     choix = request.args.get("maladie", type=int) or maladies[0]["id_maladie"]
     maladie_nom = next((m["nom_maladie"] for m in maladies if m["id_maladie"] == choix), "")
 
-    cas = query("""
+    cond, params = perimetre_stats("c")
+    cas = query(f"""
         SELECT c.id_cas, c.classification, c.date_debut_symptomes, c.date_notification,
                p.sexe, TIMESTAMPDIFF(YEAR, p.date_naissance, c.date_debut_symptomes) AS age
         FROM cas c
         JOIN patient p ON p.id_patient = c.id_patient
-        WHERE c.id_maladie = %s
-    """, (choix,))
+        WHERE c.id_maladie = %s AND {cond}
+    """, [choix] + params)
 
     total = len(cas)
     confirmes = [c for c in cas if c["classification"] == "CONFIRME"]
@@ -381,7 +385,6 @@ def indicateurs():
     femmes = total - hommes
 
     def resume(valeurs):
-        """Médiane, quartiles, moyenne et écart-type d'une liste de valeurs."""
         if not valeurs:
             return None
         v = sorted(valeurs)
@@ -403,26 +406,20 @@ def indicateurs():
     mois = Counter(c["date_debut_symptomes"].month for c in cas)
     mois_pic = mois_noms[mois.most_common(1)[0][0] - 1] if mois else None
 
-    # Létalité : décès parmi les cas confirmés
     deces_ids = {r["id_cas"] for r in query("SELECT id_cas FROM evolution_cas WHERE etat = 'DECEDE'")}
     nb_deces = sum(1 for c in confirmes if c["id_cas"] in deces_ids)
 
     return render_template(
         "indicateurs.html",
-        maladies=maladies,
-        choix=choix,
-        maladie_nom=maladie_nom,
-        total=total,
-        nb_conf=nb_conf,
-        nb_deces=nb_deces,
-        pct_h=pct(hommes, total),
-        pct_f=pct(femmes, total),
+        maladies=maladies, choix=choix, maladie_nom=maladie_nom,
+        total=total, nb_conf=nb_conf, nb_deces=nb_deces,
+        pct_h=pct(hommes, total), pct_f=pct(femmes, total),
         ratio=round(hommes / femmes, 2) if femmes else None,
-        age=age,
-        delai=delai,
-        mois_pic=mois_pic,
+        age=age, delai=delai, mois_pic=mois_pic,
         letalite=pct(nb_deces, nb_conf),
+        **contexte_perimetre(),
     )
+
 @app.route("/structures", methods=["GET", "POST"])
 @admin_requis
 def structures():

@@ -1,0 +1,14 @@
+<div class="carte-formulaire">
+  <form method="get" action="{{ request.path }}">
+    {% if choix %}<input type="hidden" name="maladie" value="{{ choix }}">{% endif %}
+    <label>Périmètre des données
+      <select name="perimetre" onchange="this.form.submit()">
+        {% for valeur, libelle in options_perimetre %}
+        <option value="{{ valeur }}" {% if valeur == perimetre %}selected{% endif %}>{{ libelle }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <noscript><button type="submit" class="bouton">Appliquer</button></noscript>
+  </form>
+  <p class="note">Les statistiques globales sont anonymisées. Le périmètre « Ma structure » ne montre que les cas notifiés par votre structure.</p>
+</div>

@@ -1,19 +1,21 @@
 {% extends "base.html" %}
 {% block titre %}Effectifs des cas{% endblock %}
 {% block contenu %}
-<h1>Effectifs des cas par maladie et classification</h1>
+<div class="page-entete">
+  <img src="{{ url_for('static', filename='icones/microscope.png') }}" alt="">
+  <div>
+    <h1>Effectifs des cas</h1>
+    <p>Nombre de cas par maladie et par classification.</p>
+  </div>
+</div>
+{% include "_perimetre.html" %}
+<p class="note"><strong>Périmètre : {{ libelle_perimetre }}</strong></p>
 <table>
-  <tr>
-    <th>Maladie</th>
-    <th>Classification</th>
-    <th>Nombre de cas</th>
-  </tr>
+  <tr><th>Maladie</th><th>Classification</th><th>Nombre de cas</th></tr>
   {% for e in effectifs %}
-  <tr>
-    <td>{{ e.nom_maladie }}</td>
-    <td>{{ e.classification }}</td>
-    <td>{{ e.nb_cas }}</td>
-  </tr>
+  <tr><td>{{ e.nom_maladie }}</td><td>{{ e.classification }}</td><td>{{ e.nb_cas }}</td></tr>
+  {% else %}
+  <tr><td colspan="3">Aucun cas pour ce périmètre.</td></tr>
   {% endfor %}
 </table>
 {% endblock %}

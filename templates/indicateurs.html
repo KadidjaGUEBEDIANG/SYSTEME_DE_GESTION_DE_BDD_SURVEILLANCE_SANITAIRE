@@ -1,12 +1,11 @@
 {% extends "base.html" %}
 {% block titre %}Indicateurs de santé{% endblock %}
 {% block contenu %}
-
 <div class="page-entete">
   <img src="{{ url_for('static', filename='icones/loupe_ecg.png') }}" alt="">
   <div>
     <h1>Indicateurs de santé par maladie</h1>
-    <p>Choisissez une maladie pour afficher ses indicateurs.</p>
+    <p>Choisissez une maladie et le périmètre des données.</p>
   </div>
 </div>
 
@@ -19,78 +18,33 @@
         {% endfor %}
       </select>
     </label>
+    <label>Périmètre des données
+      <select name="perimetre" onchange="this.form.submit()">
+        {% for valeur, libelle in options_perimetre %}
+        <option value="{{ valeur }}" {% if valeur == perimetre %}selected{% endif %}>{{ libelle }}</option>
+        {% endfor %}
+      </select>
+    </label>
     <noscript><button type="submit" class="bouton">Afficher</button></noscript>
   </form>
 </div>
 
 {% if total == 0 %}
-  <p class="message erreur">Aucun cas enregistré pour cette maladie.</p>
+  <p class="message erreur">Aucun cas enregistré pour cette maladie dans ce périmètre.</p>
 {% else %}
-
-<h2 class="titre-section" style="text-align:left;">{{ maladie_nom }}</h2>
-
+<h2 class="titre-section" style="text-align:left;">{{ maladie_nom }} · {{ libelle_perimetre }}</h2>
 <table>
-  <tr>
-    <th>Indicateur</th>
-    <th>Valeur</th>
-  </tr>
-  <tr>
-    <td>Nombre de cas (tous classements)</td>
-    <td>{{ total }}</td>
-  </tr>
-  <tr>
-    <td>Cas confirmés</td>
-    <td>{{ nb_conf }}</td>
-  </tr>
-  <tr>
-    <td>Proportion d'hommes</td>
-    <td>{{ pct_h ~ ' %' if pct_h is not none else '—' }}</td>
-  </tr>
-  <tr>
-    <td>Proportion de femmes</td>
-    <td>{{ pct_f ~ ' %' if pct_f is not none else '—' }}</td>
-  </tr>
-  <tr>
-    <td>Ratio hommes / femmes</td>
-    <td>{{ ratio if ratio is not none else '—' }}</td>
-  </tr>
-  <tr>
-    <td>Âge médian (ans)</td>
-    <td>
-      {% if age %}{{ age.mediane }}
-        {% if age.q1 is defined %} (Q1 = {{ age.q1 }}, Q3 = {{ age.q3 }}){% endif %}
-      {% else %}—{% endif %}
-    </td>
-  </tr>
-  <tr>
-    <td>Âge moyen ± écart-type (ans)</td>
-    <td>
-      {% if age and age.ecart_type is defined %}{{ age.moyenne }} ± {{ age.ecart_type }}
-      {% elif age %}{{ age.moyenne }}
-      {% else %}—{% endif %}
-    </td>
-  </tr>
-  <tr>
-    <td>Délai médian de notification (jours)</td>
-    <td>
-      {% if delai %}{{ delai.mediane }}
-        {% if delai.q1 is defined %} (Q1 = {{ delai.q1 }}, Q3 = {{ delai.q3 }}){% endif %}
-      {% else %}—{% endif %}
-    </td>
-  </tr>
-  <tr>
-    <td>Mois le plus fréquent de début des symptômes</td>
-    <td>{{ mois_pic if mois_pic is not none else '—' }}</td>
-  </tr>
-  <tr>
-    <td>Létalité parmi les cas confirmés</td>
-    <td>{{ letalite ~ ' %' if letalite is not none else '—' }} ({{ nb_deces }} décès)</td>
-  </tr>
+  <tr><th>Indicateur</th><th>Valeur</th></tr>
+  <tr><td>Nombre de cas (tous classements)</td><td>{{ total }}</td></tr>
+  <tr><td>Cas confirmés</td><td>{{ nb_conf }}</td></tr>
+  <tr><td>Proportion d'hommes</td><td>{{ pct_h ~ ' %' if pct_h is not none else '—' }}</td></tr>
+  <tr><td>Proportion de femmes</td><td>{{ pct_f ~ ' %' if pct_f is not none else '—' }}</td></tr>
+  <tr><td>Ratio hommes / femmes</td><td>{{ ratio if ratio is not none else '—' }}</td></tr>
+  <tr><td>Âge médian (ans)</td><td>{% if age %}{{ age.mediane }}{% if age.q1 is defined %} (Q1 = {{ age.q1 }}, Q3 = {{ age.q3 }}){% endif %}{% else %}—{% endif %}</td></tr>
+  <tr><td>Âge moyen ± écart-type (ans)</td><td>{% if age and age.ecart_type is defined %}{{ age.moyenne }} ± {{ age.ecart_type }}{% elif age %}{{ age.moyenne }}{% else %}—{% endif %}</td></tr>
+  <tr><td>Délai médian de notification (jours)</td><td>{% if delai %}{{ delai.mediane }}{% if delai.q1 is defined %} (Q1 = {{ delai.q1 }}, Q3 = {{ delai.q3 }}){% endif %}{% else %}—{% endif %}</td></tr>
+  <tr><td>Mois le plus fréquent de début des symptômes</td><td>{{ mois_pic if mois_pic is not none else '—' }}</td></tr>
+  <tr><td>Létalité parmi les cas confirmés</td><td>{{ letalite ~ ' %' if letalite is not none else '—' }} ({{ nb_deces }} décès)</td></tr>
 </table>
-
-<p class="note">
-  La létalité ne porte que sur les cas confirmés. L'écart-type est celui de l'échantillon (division par n-1).
-</p>
 {% endif %}
-
 {% endblock %}

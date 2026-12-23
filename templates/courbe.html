@@ -1,17 +1,21 @@
 {% extends "base.html" %}
 {% block titre %}Courbe épidémique - Dengue{% endblock %}
 {% block contenu %}
-<h1>Dengue : cas par semaine ISO</h1>
+<div class="page-entete">
+  <img src="{{ url_for('static', filename='icones/coeur_ecg.png') }}" alt="">
+  <div>
+    <h1>Dengue : cas par semaine</h1>
+    <p>Cas confirmés et probables, par semaine ISO de début des symptômes.</p>
+  </div>
+</div>
+{% include "_perimetre.html" %}
+<p class="note"><strong>Périmètre : {{ libelle_perimetre }}</strong></p>
 <table>
-  <tr>
-    <th>Semaine (année + numéro)</th>
-    <th>Nombre de cas</th>
-  </tr>
+  <tr><th>Semaine (année + numéro)</th><th>Nombre de cas</th></tr>
   {% for s in semaines %}
-  <tr>
-    <td>{{ s.semaine_iso }}</td>
-    <td>{{ s.nb_cas }}</td>
-  </tr>
+  <tr><td>{{ s.semaine_iso }}</td><td>{{ s.nb_cas }}</td></tr>
+  {% else %}
+  <tr><td colspan="2">Aucun cas pour ce périmètre.</td></tr>
   {% endfor %}
 </table>
 {% endblock %}
