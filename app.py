@@ -8,6 +8,7 @@ import hashlib
 import secrets
 from db import query, execute, get_connection
 from courriel import envoyer_courriel
+from acces import est_admin, id_structure_session, admin_requis, filtre_cas, filtre_patients, cas_autorise
 
 app = Flask(__name__)
 app.secret_key = os.getenv("SECRET_KEY", "cle-de-test-a-remplacer")
@@ -20,16 +21,18 @@ def accueil():
 
 @app.route("/cas")
 def liste_cas():
-    cas = query("""
-        SELECT c.id_cas, p.code_patient, m.nom_maladie,
-               c.classification, c.date_debut_symptomes, z.nom_zone
+    cond, params = filtre_cas("c")
+    cas = query(f"""
+        SELECT c.id_cas, p.code_patient, m.nom_maladie, c.classification,
+               c.date_debut_symptomes, z.nom_zone
         FROM cas c
         JOIN patient p ON p.id_patient = c.id_patient
         JOIN maladie m ON m.id_maladie = c.id_maladie
         JOIN zone_geo z ON z.id_zone = c.id_zone
+        WHERE {cond}
         ORDER BY c.date_debut_symptomes DESC
         LIMIT 100
-    """)
+    """, params)
     return render_template("cas.html", cas=cas)
 
 @app.route("/stats")
@@ -75,6 +78,7 @@ def letalite():
     return render_template("letalite.html", lignes=lignes)
 
 @app.route("/maladies", methods=["GET", "POST"])
+@admin_requis
 def maladies():
     erreur = None
 
@@ -128,24 +132,23 @@ def patients():
         else:
             prochain = query("SELECT COALESCE(MAX(id_patient), 0) + 1 AS n FROM patient")[0]["n"]
             code = f"P{prochain:04d}"
+            proprietaire = None if est_admin() else id_structure_session()
             execute(
-                "INSERT INTO patient (code_patient, nom, prenom, date_naissance, sexe, telephone) "
-                "VALUES (%s, %s, %s, %s, %s, %s)",
-                (code, nom, prenom, date_naissance, sexe, telephone),
+                "INSERT INTO patient (code_patient, nom, prenom, date_naissance, sexe, telephone, id_structure) "
+                "VALUES (%s, %s, %s, %s, %s, %s, %s)",
+                (code, nom, prenom, date_naissance, sexe, telephone, proprietaire),
             )
             return redirect("/patients?ok=1")
 
-    liste = query("SELECT * FROM patient ORDER BY id_patient DESC LIMIT 10")
-    return render_template(
-        "patients.html",
-        patients=liste,
-        erreur=erreur,
-        ok=request.args.get("ok"),
-    )
+    cond, params = filtre_patients("p")
+    liste = query(f"SELECT p.* FROM patient p WHERE {cond} ORDER BY p.id_patient DESC LIMIT 10", params)
+    return render_template("patients.html", patients=liste, erreur=erreur, ok=request.args.get("ok"))
 
 @app.route("/nouveau-cas", methods=["GET", "POST"])
 def nouveau_cas():
     erreur = None
+    admin = est_admin()
+    structure_connectee = None if admin else id_structure_session()
 
     if request.method == "POST":
         id_patient = request.form.get("id_patient")
@@ -156,7 +159,19 @@ def nouveau_cas():
         notif = request.form.get("date_notification")
         classification = request.form.get("classification")
 
-        if not all([id_patient, id_maladie, id_zone, id_structure, debut, notif, classification]):
+        # Une structure ne peut notifier qu'au nom de sa propre structure,
+        # et seulement pour un patient qu'elle voit
+        if not admin:
+            id_structure = str(structure_connectee)
+            cond_p, params_p = filtre_patients("p")
+            if id_patient and not query(
+                    f"SELECT 1 FROM patient p WHERE p.id_patient = %s AND {cond_p}",
+                    [id_patient] + params_p):
+                erreur = "Ce patient n'est pas accessible à votre structure."
+
+        if erreur:
+            pass
+        elif not all([id_patient, id_maladie, id_zone, id_structure, debut, notif, classification]):
             erreur = "Tous les champs sont obligatoires."
         elif notif < debut:
             erreur = "La date de notification ne peut pas être antérieure au début des symptômes."
@@ -169,11 +184,18 @@ def nouveau_cas():
             )
             return redirect("/nouveau-cas?ok=1")
 
-    patients = query("SELECT id_patient, code_patient, nom, prenom FROM patient ORDER BY nom, prenom")
-    maladies = query("SELECT id_maladie, nom_maladie FROM maladie ORDER BY nom_maladie")
-    structures = query("SELECT id_structure, nom_structure FROM structure_sante ORDER BY nom_structure")
+    cond_p, params_p = filtre_patients("p")
+    patients_liste = query(
+        f"SELECT p.id_patient, p.code_patient, p.nom, p.prenom FROM patient p "
+        f"WHERE {cond_p} ORDER BY p.nom, p.prenom", params_p)
+    maladies_liste = query("SELECT id_maladie, nom_maladie FROM maladie ORDER BY nom_maladie")
+    if admin:
+        structures_liste = query("SELECT id_structure, nom_structure FROM structure_sante ORDER BY nom_structure")
+    else:
+        structures_liste = query("SELECT id_structure, nom_structure FROM structure_sante "
+                                 "WHERE id_structure = %s", (structure_connectee,))
 
-    # Régions du Sénégal et communes rattachées à chacune
+    # Régions et communes, reliées entre elles
     zones = query("""
         SELECT z.id_zone, z.code_zone, z.nom_zone, z.id_zone_parent, n.rang
         FROM zone_geo z
@@ -182,7 +204,6 @@ def nouveau_cas():
     par_id = {z["id_zone"]: z for z in zones}
 
     def region_de(id_zone):
-        """Remonte la hiérarchie jusqu'à la région (rang 1)."""
         zone = par_id.get(id_zone)
         while zone and zone["rang"] != 1:
             zone = par_id.get(zone["id_zone_parent"])
@@ -193,7 +214,6 @@ def nouveau_cas():
          for z in zones if z["rang"] == 1 and z["code_zone"].startswith("SN-")],
         key=lambda r: r["nom"],
     )
-
     communes_par_region = {}
     for z in zones:
         if z["rang"] == 3:
@@ -202,29 +222,34 @@ def nouveau_cas():
                 communes_par_region.setdefault(r, []).append({"id": z["id_zone"], "nom": z["nom_zone"]})
     for liste in communes_par_region.values():
         liste.sort(key=lambda c: c["nom"])
-        cas_recents = query("""
+
+    cond_c, params_c = filtre_cas("c")
+    cas_recents = query(f"""
         SELECT c.id_cas, p.code_patient, m.nom_maladie, c.classification, c.date_notification
         FROM cas c
         JOIN patient p ON p.id_patient = c.id_patient
         JOIN maladie m ON m.id_maladie = c.id_maladie
+        WHERE {cond_c}
         ORDER BY c.id_cas DESC
         LIMIT 10
-    """)
-        
+    """, params_c)
+
     return render_template(
         "nouveau_cas.html",
-        patients=patients,
-        maladies=maladies,
+        patients=patients_liste,
+        maladies=maladies_liste,
         regions=regions,
         communes_par_region=communes_par_region,
-        structures=structures,
+        structures=structures_liste,
         cas_recents=cas_recents,
         erreur=erreur,
         ok=request.args.get("ok"),
     )
+
 @app.route("/tests", methods=["GET", "POST"])
 def tests():
     erreur = None
+    admin = est_admin()
 
     if request.method == "POST":
         id_cas = request.form.get("id_cas")
@@ -234,8 +259,13 @@ def tests():
         resultat = request.form.get("resultat") or None
         date_resultat = request.form.get("date_resultat") or None
 
+        if not admin:
+            id_structure = str(id_structure_session())
+
         if not all([id_cas, type_test, date_prelevement, id_structure]):
             erreur = "Le cas, le type de test, la date de prélèvement et le laboratoire sont obligatoires."
+        elif not cas_autorise(id_cas):
+            erreur = "Ce cas n'appartient pas à votre structure."
         elif date_resultat and date_resultat < date_prelevement:
             erreur = "La date du résultat ne peut pas être antérieure à la date de prélèvement."
         elif resultat and not date_resultat:
@@ -250,34 +280,33 @@ def tests():
             )
             return redirect("/tests?ok=1")
 
-    cas = query("""
+    cond, params = filtre_cas("c")
+    cas = query(f"""
         SELECT c.id_cas, p.code_patient, m.nom_maladie, c.date_debut_symptomes
         FROM cas c
         JOIN patient p ON p.id_patient = c.id_patient
         JOIN maladie m ON m.id_maladie = c.id_maladie
+        WHERE {cond}
         ORDER BY c.id_cas DESC
         LIMIT 200
-    """)
-    labos = query("SELECT id_structure, nom_structure FROM structure_sante ORDER BY nom_structure")
-    derniers = query("""
-        SELECT t.id_test, t.type_test, t.date_prelevement, t.resultat,
-               c.id_cas, p.code_patient
+    """, params)
+    if admin:
+        labos = query("SELECT id_structure, nom_structure FROM structure_sante ORDER BY nom_structure")
+    else:
+        labos = query("SELECT id_structure, nom_structure FROM structure_sante WHERE id_structure = %s",
+                      (id_structure_session(),))
+    derniers = query(f"""
+        SELECT t.id_test, t.type_test, t.date_prelevement, t.resultat, c.id_cas, p.code_patient
         FROM test_labo t
         JOIN cas c ON c.id_cas = t.id_cas
         JOIN patient p ON p.id_patient = c.id_patient
+        WHERE {cond}
         ORDER BY t.id_test DESC
         LIMIT 10
-    """)
+    """, params)
+    return render_template("tests.html", cas=cas, labos=labos, derniers=derniers,
+                           erreur=erreur, ok=request.args.get("ok"))
 
-    # Toutes les variables utilisées par le template sont transmises ici
-    return render_template(
-        "tests.html",
-        cas=cas,
-        labos=labos,
-        derniers=derniers,
-        erreur=erreur,
-        ok=request.args.get("ok"),
-    )
 @app.route("/evolution", methods=["GET", "POST"])
 def evolution():
     erreur = None
@@ -289,12 +318,10 @@ def evolution():
 
         if not all([id_cas, etat, date_evolution]):
             erreur = "Tous les champs sont obligatoires."
+        elif not cas_autorise(id_cas):
+            erreur = "Ce cas n'appartient pas à votre structure."
         else:
-            # Une évolution ne peut pas précéder le début des symptômes
-            debut = query(
-                "SELECT date_debut_symptomes FROM cas WHERE id_cas = %s", (id_cas,)
-            )[0]["date_debut_symptomes"]
-
+            debut = query("SELECT date_debut_symptomes FROM cas WHERE id_cas = %s", (id_cas,))[0]["date_debut_symptomes"]
             if date_evolution < str(debut):
                 erreur = f"La date d'évolution ne peut pas être antérieure au début des symptômes ({debut})."
             else:
@@ -304,31 +331,28 @@ def evolution():
                 )
                 return redirect("/evolution?ok=1")
 
-    cas = query("""
+    cond, params = filtre_cas("c")
+    cas = query(f"""
         SELECT c.id_cas, c.classification, p.code_patient, m.nom_maladie, c.date_debut_symptomes
         FROM cas c
         JOIN patient p ON p.id_patient = c.id_patient
         JOIN maladie m ON m.id_maladie = c.id_maladie
+        WHERE {cond}
         ORDER BY c.id_cas DESC
         LIMIT 200
-    """)
-    derniers = query("""
+    """, params)
+    derniers = query(f"""
         SELECT e.id_evolution, e.date_evolution, e.etat, c.id_cas, p.code_patient
         FROM evolution_cas e
         JOIN cas c ON c.id_cas = e.id_cas
         JOIN patient p ON p.id_patient = c.id_patient
+        WHERE {cond}
         ORDER BY e.id_evolution DESC
         LIMIT 10
-    """)
+    """, params)
+    return render_template("evolution.html", cas=cas, derniers=derniers,
+                           erreur=erreur, ok=request.args.get("ok"))
 
-    # Toutes les variables utilisées par le template sont transmises ici
-    return render_template(
-        "evolution.html",
-        cas=cas,
-        derniers=derniers,
-        erreur=erreur,
-        ok=request.args.get("ok"),
-    )
 @app.route("/indicateurs")
 def indicateurs():
     import statistics
@@ -400,6 +424,7 @@ def indicateurs():
         letalite=pct(nb_deces, nb_conf),
     )
 @app.route("/structures", methods=["GET", "POST"])
+@admin_requis
 def structures():
     erreur = None
 

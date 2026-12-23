@@ -43,6 +43,7 @@
     <h3>Évolution</h3>
     <p>Suivre l'état des patients.</p>
   </a>
+  {% if session.role == 'ADMIN' %}
   <a class="carte" href="/maladies">
     <img class="icone" src="{{ url_for('static', filename='icones/adn.png') }}" alt="">
     <h3>Maladies</h3>
@@ -53,6 +54,7 @@
     <h3>Structures de santé</h3>
     <p>Hôpitaux, centres et postes de santé.</p>
   </a>
+   {% endif %}
   <a class="carte" href="/stats">
     <img class="icone" src="{{ url_for('static', filename='icones/microscope.png') }}" alt="">
     <h3>Effectifs</h3>
